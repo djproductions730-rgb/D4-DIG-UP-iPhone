@@ -628,6 +628,15 @@ function collectionSave(t,member,value,method='Manual',note='',options={}){
  return collectionTotals(t);
 }
 
+function goaIncomeShares(value,members){
+ const cents=Math.round(Number(value)*100);
+ if(!Number.isSafeInteger(cents)||cents<=0||cents>10000000000)throw Error('Enter a valid total received.');
+ if(!members.length)throw Error('Select at least one member.');
+ if(cents<members.length)throw Error('The total must cover at least one paisa per selected member.');
+ const share=Math.floor(cents/members.length),remainder=cents%members.length;
+ return members.map((member,index)=>({member,cents:share+(index<remainder?1:0)}));
+}
+
 function collectionEditSave(t,receiptId,updates){
  if(!isTripAdmin(t))throw Error('Trip Admin access needed to edit payments');
  const receipts=t.collection?.payments;
@@ -876,6 +885,7 @@ function tripPlan(t){
  const idx=dates.indexOf(daySelected)+1;
  const categories=['Travel','Food','Sightseeing','Stay','Activity','Reminder','Photos'];
  return `<section class="plan-ui">
+ ${goaPaymentPlan(t)&&isTripAdmin(t)?'<div class="row" style="margin-top:12px"><button type="button" class="btn small mint" data-action="goa-income-split">＋ Income Split</button></div>':''}
  <div class="day-tabs v22-day-tabs">${dates.map((d,i)=>`<button class="day ${d===daySelected?'active':''}" data-action="day-select" data-date="${d}"><strong>Day ${i+1}</strong><span>${shortDate(d)}</span></button>`).join('')}</div>
  <div class="plan-toolbar"><div><h3>Day ${idx} Schedule</h3><p>${plans.length} activities · Sorted by time</p></div>${isTripAdmin(t)?`<div class="plan-toolbar-actions"><button class="btn small ghost light" data-action="plan-dates">✎ Trip dates</button><button class="btn small sun" data-action="quick-plan">＋ Activity</button></div>`:'<span class="readonly-label">🔒 View only</span>'}</div>
  <div class="plan-timeline">${plans.map(p=>{const a=planPalette[planCategory(p)]||planPalette.Other;return `<article class="plan-activity theme-${a.tone} ${p.done?'completed':''}"><div class="activity-rail"><span class="activity-symbol">${planCategoryGraphic(p)}</span><span class="activity-time">${ampm(p.time)}</span></div><div class="activity-copy"><span class="activity-tag">${a.label}</span><h3>${esc(p.title)}</h3><p>📍 ${esc(p.place||'Location not set')}</p></div><div class="activity-controls">${isTripAdmin(t)?`<button class="activity-edit" data-action="plan-edit" data-id="${esc(p.id)}" aria-label="Edit ${esc(p.title)}">✎ Edit</button><button class="activity-done" data-action="plan-toggle" data-id="${esc(p.id)}" title="Mark complete">${p.done?'✅ Done':'◯ To do'}</button>`:`<span class="activity-done">${p.done?'✅':'◯'}</span>`}</div></article>`}).join('')||`<div class="empty bright-empty"><div class="emoji">🌞</div><h3>Make this day unforgettable!</h3><p>Add breakfast, sightseeing, beach plans or a reminder.</p>${isTripAdmin(t)?'<button class="btn sun" data-action="quick-plan">＋ Add the first plan</button>':''}</div>`}</div>
@@ -1142,6 +1152,14 @@ case 'expense':case 'expense-edit':{
   (e?.receipt?'<p class="notice">Current receipt is kept unless replaced.</p>':'')+'</details>';
  break;
 }
+case 'goa-income-split':
+ if(!ensurePermission(isTripAdmin(t)&&!!goaPaymentPlan(t)))return;
+ title='💰 Goa Income Split';button='Save to Payments';
+ body=`${field('amount','Total package income received (₹)','','number','required min="0.01" max="100000000" step="0.01" inputmode="decimal"')}
+ <fieldset><legend>Members who paid</legend>${t.members.map(member=>`<label style="display:block;padding:6px 0"><input type="checkbox" name="member" value="${esc(member)}"> ${esc(member)}</label>`).join('')}</fieldset>
+ <p id="goa-income-preview" class="notice" aria-live="polite">Enter the total and select members to see their shares.</p>
+ ${field('note','Note (optional)','','text','maxlength="120"')}`;
+ break;
 case 'plan':if(!ensurePermission(isTripAdmin(t)))return;title='🌈 Add an Activity';button='Save Activity';body=`<div class="notice">You can move an activity to any day in this trip. The next time is suggested from this day's latest stop. Adjust it before saving; the inline ＋ Add below button keeps the journey order.</div>${selectField('date','Trip day',dateOptions(t,daySelected))}<div class="field-row">${field('time','Activity time',window.D4GoaMilestones?.suggestDayTime?.(t,daySelected)||'','time','required')}${selectField('category','Category',planCategories.map(c=>`<option value="${c}">${planPalette[c].emoji} ${planPalette[c].label}</option>`).join(''))}</div>${field('title','Activity name','','text','required maxlength="100" placeholder="Breakfast / Beach / Check-in"')}${field('place','Location / details','','text','maxlength="120" placeholder="Hotel / Fort Aguada"')}`;break;
 case 'plan-edit':{if(!ensurePermission(isTripAdmin(t)))return;const p=t.plans.find(x=>x.id===context.planId);if(!p)return;const cat=planCategory(p);title='✏️ Edit Day Plan';button='Save Changes';body=`<div class="notice">Editing <b>${esc(p.title)}</b> · Change day, time, category, activity or place.</div>${selectField('date','Move to trip day',dateOptions(t,p.date))}<div class="field-row">${field('time','Activity time',p.time||'','time',p.goaPresetKey?'':'required')}${selectField('category','Category',planCategories.map(c=>`<option value="${c}" ${cat===c?'selected':''}>${planPalette[c].emoji} ${planPalette[c].label}</option>`).join(''))}</div>${field('title','Activity name',p.title,'text','required maxlength="100"')}${field('place','Location / details',p.place||'','text','maxlength="120"')}<div class="modal-extra"><button type="button" class="btn negative small" data-action="plan-delete" data-id="${esc(p.id)}">🗑 Delete activity</button></div>`;break;}
 case 'plan-dates':{if(!ensurePermission(isTripAdmin(t)))return;title='📅 Edit Trip Dates';button='Save Trip Dates';body=`<div class="notice">Change trip start/end dates (up to 90 days). Days with saved activities cannot be excluded; move those activities first. Existing payment and expense dates stay unchanged.</div><div class="field-row">${field('start','Start date',t.start,'date','required')}${field('end','End date',t.end,'date','required')}</div>`;break;}
@@ -1268,6 +1286,26 @@ case 'collection-payment-edit':{
  const returnTo=modalContext.returnTo||'collections';
  closeModal();view=returnTo;activeTrip=t.id;render();
  toast('Payment updated. Remaining: '+money(totals.pending));return;
+}
+case 'goa-income-split':{
+ if(!isTripAdmin(t)||!goaPaymentPlan(t))throw Error('Goa trip admin access required.');
+ const members=[...new Set(fd.getAll('member'))];
+ const pending=new Map(collectionTotals(t).rows.map(row=>[row.member,Math.round(row.pending*100)]));
+ const shares=goaIncomeShares(fd.get('amount'),members);
+ for(const share of shares){
+  if(!pending.has(share.member))throw Error('Choose current trip members.');
+  if(share.cents>pending.get(share.member))throw Error(share.member+' has only '+money(pending.get(share.member)/100)+' pending.');
+ }
+ const note=String(fd.get('note')||'').trim().slice(0,120);
+ saveTripChange(t,()=>{
+  t.collection??={targetPerPerson:0,payments:[]};
+  t.collection.payments??=[];
+  t.collection.payments.push(...shares.map(({member,cents})=>({
+   id:uid(),member,amount:cents/100,method:'Manual',note:note?'Income split · '+note:'Income split',
+   date:today(),by:profile,goaIncremental:true,goaResetV50:true
+  })));
+ });
+ closeModal();render();toast('Income split saved for '+shares.length+' member(s).');return;
 }
 case 'collection-payment':{const stage=String(fd.get('paymentStage')||'advance');if(!['advance','balance','full'].includes(stage))throw Error('Choose a valid payment stage');const c=collectionSave(t,String(fd.get('member')),fd.get('amount'),String(fd.get('method')||'Manual'),(modalContext.simple?'':stage.toUpperCase()+' · ')+String(fd.get('note')||''),{simple:modalContext.simple,date:modalContext.simple?String(fd.get('date')||today()):undefined});const returnTo=modalContext.returnTo||'entry';closeModal();view=returnTo;activeTrip=t.id;render();toast('Payment saved. Pending: '+money(c.pending));return}
 case 'register-local':{const n=String(fd.get('newUser')||'').trim();if(n.length<2)throw Error('Enter at least 2 characters');if(n==='Karthik')throw Error('Demo owner name is reserved');if(n.length>40)throw Error('Name is too long');profile=n;localStorage.setItem(USER_STORE,profile);closeModal();go('trips');toast('Hello '+n+'! Join a trip with a code.');return}
@@ -1489,7 +1527,21 @@ case 'paid-by-person':{
 case 'quick-chat':{chatRoom=isTripAdmin(t)?'admins':'group';go('chat');break;}
 case 'quick-report':tripTab='report';go('trip');break;
 case 'goa-import':if(t&&window.D4GoaMilestones?.importPlan)window.D4GoaMilestones.importPlan(t);break;
- case 'quick-plan':openModal('plan');break;
+ case 'goa-income-split':{
+ if(!ensurePermission(isTripAdmin(t)&&!!goaPaymentPlan(t)))return;
+ openModal('goa-income-split',{tripId:t.id});
+ const form=$('#activeForm'),preview=$('#goa-income-preview');
+ form.addEventListener('input',()=>{
+  const data=new FormData(form);
+  try{
+   const shares=goaIncomeShares(data.get('amount'),data.getAll('member'));
+   const first=shares[0].cents,last=shares[shares.length-1].cents;
+   preview.textContent=shares.length+' selected · '+money(last/100)+(first===last?'':'–'+money(first/100))+' per person';
+  }catch(error){preview.textContent=error.message;}
+ });
+ break;
+}
+case 'quick-plan':openModal('plan');break;
  case 'plan-edit':{if(!ensurePermission(isTripAdmin(t)))return;const p=t.plans.find(x=>x.id===el.dataset.id);if(p)openModal('plan-edit',{planId:p.id});break;}
  case 'plan-dates':{if(!ensurePermission(isTripAdmin(t)))return;openModal('plan-dates');break;}
  case 'plan-delete':{if(!ensurePermission(isTripAdmin(t)))return;const p=t.plans.find(x=>x.id===el.dataset.id);if(p&&confirm('Delete '+p.title+' ('+ampm(p.time)+')?')){saveTripChange(t,()=>{t.plans=t.plans.filter(x=>x.id!==p.id);});closeModal();render();toast('Activity deleted');}break;}
