@@ -1,6 +1,16 @@
 'use strict';
 (function(){
  const previous=plans;
+ const colors=document.createElement('style');
+ colors.textContent=`
+  .goa-journal .goa-j-income b,.goa-journal .goa-j-income strong,#goa-income-share{color:#68f0a5}
+  .goa-journal .goa-j-expense b,.goa-journal .goa-j-expense strong{color:#ff929d}
+  .goa-journal .goa-j-actions button.goa-j-income{background:#123e2e!important;border-color:#68f0a5!important;color:#dbffea!important}
+  .goa-journal .goa-j-actions button.goa-j-expense{background:#561e2e!important;border-color:#ff929d!important;color:#ffe8eb!important;box-shadow:0 0 12px #ed425644!important}
+  #goa-income-form button[type=submit]{background:#17613e!important;color:#f0fff6!important}
+  #trip-linked-form button[type=submit]{background:#9a3042!important;color:#fff2f4!important}
+ `;
+ document.head.append(colors);
  const cash=n=>fmt(Math.round((Number(n)||0)*100)/100);
  const safe=s=>tidy(String(s??''));
  const isGoa=p=>p&&p.kind!=='savingGoal'&&/goa/i.test(p.name||'');
@@ -68,12 +78,12 @@
   const percent=target?Math.round(spent/target*100):0;
   const recent=[...past.map(x=>({date:x.date,category:x.category,note:x.note,amount:x.amount})),...linked.map(x=>({date:x.date||String(x.created||'').slice(0,10),category:x.tripCategory,note:x.note,amount:x.amount}))].reverse().slice(0,5);
   return '<article class="goa-journal"><div class="goa-cover"><div class="goa-cover-top">D4 <strong>DIG UP</strong><span>TRAVEL JOURNAL</span></div><div class="goa-cover-title">Goa <em>Travel Journal</em></div><div class="goa-cover-sub">'+safe(p.note||'Travel and advance')+'</div></div>'+
-   '<div class="goa-j-stats"><div class="goa-j-ring" style="--pct:'+Math.min(100,Math.max(0,percent))+'%"><b>'+percent+'%</b></div><div><small>Target</small><b>'+cash(target)+'</b></div><div><small>Spent</small><b>'+cash(spent)+'</b></div><div><small>Remaining</small><b class="'+(remaining>=0?'positive':'negative')+'">'+cash(remaining)+'</b></div></div>'+
+   '<div class="goa-j-stats"><div class="goa-j-ring" style="--pct:'+Math.min(100,Math.max(0,percent))+'%"><b>'+percent+'%</b></div><div><small>Target</small><b>'+cash(target)+'</b></div><div class="goa-j-expense"><small>Spent</small><b>'+cash(spent)+'</b></div><div><small>Remaining</small><b class="'+(remaining>=0?'positive':'negative')+'">'+cash(remaining)+'</b></div></div>'+
    '<div class="goa-j-date">📅 '+safe(String(p.dueDate||p.targetDate||'').slice(0,10))+'</div>'+
-   '<div class="goa-j-actions"><button onclick="openLinkedTripExpense(undefined,'+i+')"><span>🧾</span>Add Trip Expense</button><button onclick="openGoaIncomeSplit('+i+')"><span>💰</span>Income Split</button><button onclick="openPlanEntry('+i+',\'saving\')"><span>🐷</span>Add Savings</button><button onclick="go(\'transactions\')"><span>☷</span>Transactions</button><button onclick="openPlanEditor('+i+')"><span>✎</span>Edit Plan</button></div>'+
-   (incomes.length?'<div class="goa-j-heading">💰 Trip Income <b>'+cash(incomes.reduce((sum,e)=>sum+Number(e.amount),0))+'</b></div><div class="goa-j-recent">'+incomes.slice().reverse().map(e=>{let splitText;try{splitText=shareText(splitIncome(e.amount,e.goaIncomeSplit))}catch{splitText=e.goaIncomeSplit+' people'}return '<div><span>💰</span><section><b>'+safe(e.note||'Trip Income')+'</b><small>'+safe(splitText)+'</small></section><strong>'+cash(e.amount)+'</strong></div>'}).join('')+'</div>':'')+
-   '<div class="goa-j-heading">📊 Category Breakdown <b>'+cash(spent)+'</b></div><div class="goa-j-cats">'+[...groups].map(([c,n])=>'<div class="goa-j-cat"><span>'+icon(c)+'</span><small>'+safe(c)+'</small><b>'+cash(n)+'</b></div>').join('')+'</div>'+
-   '<div class="goa-j-heading">🧳 Recent Trip Expenses <b>'+recent.length+' entries</b></div><div class="goa-j-recent">'+recent.map(x=>'<div><span>'+icon(x.category)+'</span><section><b>'+safe(x.note||x.category||'Expense')+'</b><small>'+safe(x.date||'Previously recorded')+' · '+safe(x.category||'Other')+'</small></section><strong>'+cash(x.amount)+'</strong></div>').join('')+'</div>'+
+   '<div class="goa-j-actions"><button class="goa-j-expense" onclick="openLinkedTripExpense(undefined,'+i+')"><span>🧾</span>Add Trip Expense</button><button class="goa-j-income" onclick="openGoaIncomeSplit('+i+')"><span>💰</span>Income Split</button><button onclick="openPlanEntry('+i+',\'saving\')"><span>🐷</span>Add Savings</button><button onclick="go(\'transactions\')"><span>☷</span>Transactions</button><button onclick="openPlanEditor('+i+')"><span>✎</span>Edit Plan</button></div>'+
+   (incomes.length?'<div class="goa-j-heading goa-j-income">💰 Trip Income <b>'+cash(incomes.reduce((sum,e)=>sum+Number(e.amount),0))+'</b></div><div class="goa-j-recent goa-j-income">'+incomes.slice().reverse().map(e=>{let splitText;try{splitText=shareText(splitIncome(e.amount,e.goaIncomeSplit))}catch{splitText=e.goaIncomeSplit+' people'}return '<div><span>💰</span><section><b>'+safe(e.note||'Trip Income')+'</b><small>'+safe(splitText)+'</small></section><strong>'+cash(e.amount)+'</strong></div>'}).join('')+'</div>':'')+
+   '<div class="goa-j-heading goa-j-expense">📊 Category Breakdown <b>'+cash(spent)+'</b></div><div class="goa-j-cats goa-j-expense">'+[...groups].map(([c,n])=>'<div class="goa-j-cat"><span>'+icon(c)+'</span><small>'+safe(c)+'</small><b>'+cash(n)+'</b></div>').join('')+'</div>'+
+   '<div class="goa-j-heading">🧳 Recent Trip Expenses <b>'+recent.length+' entries</b></div><div class="goa-j-recent goa-j-expense">'+recent.map(x=>'<div><span>'+icon(x.category)+'</span><section><b>'+safe(x.note||x.category||'Expense')+'</b><small>'+safe(x.date||'Previously recorded')+' · '+safe(x.category||'Other')+'</small></section><strong>'+cash(x.amount)+'</strong></div>').join('')+'</div>'+
    '<details class="goa-j-linked"><summary>🔗 Bank-linked Trip Expenses · '+cash(linked.reduce((s,e)=>s+Number(e.amount||0),0))+'</summary>'+linked.map(e=>'<div>'+safe(e.note||e.tripCategory)+' · '+cash(e.amount)+' <button onclick="openLinkedTripExpense(\''+safe(e.id)+'\')">Edit</button> <button onclick="deleteLinkedTripExpense(\''+safe(e.id)+'\')">Delete</button></div>').join('')+'</details>'+
    '<div class="goa-j-foot">New Trip Expenses update Transactions and the selected Bank balance. Previous records stay unchanged.</div></article>';
  }
