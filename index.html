@@ -217,6 +217,9 @@ html.d4-launch #d4-intro{position:fixed;inset:0;z-index:9999;display:grid;place-
 .d4-launch #d4-intro .launch-d4,.d4-launch #d4-intro .launch-name{animation:d4-reveal .48s 2.57s ease-out both}
 .d4-launch #d4-intro .launch-name{animation-delay:2.72s}
 .d4-launch #d4-intro .launch-rule{animation:d4-reveal .25s 2.91s both}
+#d4-intro .launch-camera{opacity:0;transform-box:fill-box;transform-origin:center}
+.d4-launch #d4-intro .launch-camera{animation:d4-camera .72s 1.86s ease-in-out both}
+@keyframes d4-camera{0%{opacity:0;transform:scale(.75) translateY(10px)}25%,72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.82) translateY(-8px)}}
 @keyframes d4-lock{from{transform:rotate(-95deg)}to{transform:rotate(0)}}
 @keyframes d4-bolt{from{transform:translateX(-22px)}to{transform:translateX(0)}}
 @keyframes d4-vault-out{to{transform:scale(.78);opacity:0}}
@@ -318,6 +321,11 @@ body.d4-modal-open:has(#txform) #nav{visibility:hidden}
 <circle cx="256" cy="246" r="71" fill="#201a37" stroke="#bfa4eb" stroke-width="10"/>
 <g class="vault-wheel" stroke="url(#launch-ink)" stroke-width="11"><path d="M256 194v52l45 26m-45-26-45 26"/><circle cx="256" cy="246" r="14" fill="#ffd684" stroke="none"/></g></g>
 <g class="savings-columns"><g class="coin-column" style="--delay:0.91s"><rect x="105" y="272" width="58" height="72" rx="10" fill="url(#launch-gold)"/><g class="coin-seams" stroke="#aa681e" stroke-width="3"><path d="M107 331h54"/><path d="M107 318h54"/><path d="M107 305h54"/><path d="M107 292h54"/></g></g><g class="coin-column" style="--delay:1.04s"><rect x="185" y="232" width="58" height="112" rx="10" fill="url(#launch-gold)"/><g class="coin-seams" stroke="#aa681e" stroke-width="3"><path d="M187 331h54"/><path d="M187 318h54"/><path d="M187 305h54"/><path d="M187 292h54"/><path d="M187 279h54"/><path d="M187 266h54"/><path d="M187 253h54"/><path d="M187 240h54"/></g></g><g class="coin-column" style="--delay:1.17s"><rect x="265" y="182" width="58" height="162" rx="10" fill="url(#launch-gold)"/><g class="coin-seams" stroke="#aa681e" stroke-width="3"><path d="M267 331h54"/><path d="M267 318h54"/><path d="M267 305h54"/><path d="M267 292h54"/><path d="M267 279h54"/><path d="M267 266h54"/><path d="M267 253h54"/><path d="M267 240h54"/><path d="M267 227h54"/><path d="M267 214h54"/><path d="M267 201h54"/></g></g><g class="coin-column" style="--delay:1.3s"><rect x="345" y="126" width="58" height="218" rx="10" fill="url(#launch-gold)"/><g class="coin-seams" stroke="#aa681e" stroke-width="3"><path d="M347 331h54"/><path d="M347 318h54"/><path d="M347 305h54"/><path d="M347 292h54"/><path d="M347 279h54"/><path d="M347 266h54"/><path d="M347 253h54"/><path d="M347 240h54"/><path d="M347 227h54"/><path d="M347 214h54"/><path d="M347 201h54"/><path d="M347 188h54"/><path d="M347 175h54"/><path d="M347 162h54"/><path d="M347 149h54"/><path d="M347 136h54"/></g></g></g><g class="trend-wrap"><path class="trend" d="M96 302 L161 249 L202 257 L259 196 L293 207 L416 94" pathLength="1" fill="none" stroke="#8fffe6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g><text class="launch-d4" x="256" y="287" font-family="Arial,Helvetica,sans-serif" font-size="215" font-weight="900" text-anchor="middle" fill="url(#launch-ink)" letter-spacing="-14">D4</text>
+<g class="launch-camera" fill="#ff648d" stroke="#ffd8e6" stroke-width="4" stroke-linejoin="round">
+  <path d="M280 133l37-20v57l-37-20z"/>
+  <rect x="195" y="108" width="94" height="67" rx="17"/>
+  <circle cx="217" cy="128" r="6" fill="#fff" stroke="none"/>
+</g>
 <rect class="launch-rule" x="93" y="329" width="326" height="7" rx="3.5" fill="#ac85ff"/>
 <text class="launch-name" x="256" y="407" font-family="Arial,Helvetica,sans-serif" font-size="68" font-weight="800" text-anchor="middle" letter-spacing="4" fill="#fff">DIG UP</text>
 </svg></div><div class="app"><header><div><div class="brand"><span>D4</span> DIG UP <small style="font-size:10px;color:#8e86bb">v15</small></div><div class="subtitle">Your personal finance buddy · iPhone & Android Web</div></div><div class="buddy" aria-hidden="true">🧑‍💼</div></header><main id="view"><section id="d4-startup-help" class="card" style="padding:20px;margin:18px 0;border-radius:18px;background:#fff;color:#1b2b43;box-shadow:0 6px 22px #23345a12">
