@@ -1271,7 +1271,11 @@ setupPairUI({mode:'digup',stores:[
 #sheet:has(#d4-play-screen)>.sheet-head{display:flex;justify-content:flex-start;align-items:center;gap:10px;background:#152135;border-bottom-color:#3b516b;padding:12px 14px;padding-top:max(12px, env(safe-area-inset-top));min-height:62px}
 #sheet:has(#d4-play-screen)>.sheet-head h2{padding:0}
 #sheet:has(#d4-play-screen)>.sheet-head .x{position:static;order:-1;width:auto;min-width:64px;height:44px;padding:0 9px;background:#24354c!important;border-color:#536985!important}
-#sheet:has(#d4-play-screen)>.sheet-scroll{padding:0 0 max(12px, env(safe-area-inset-bottom))!important}
+body.d4-modal-open:has(#overlay.open #d4-play-screen){touch-action:auto}
+#overlay.open:has(#d4-play-screen){height:100dvh!important;touch-action:auto}
+#overlay.open #sheet:has(#d4-play-screen){min-height:0!important;touch-action:auto}
+#sheet:has(#d4-play-screen)>.sheet-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:auto;padding:0 0 max(12px, env(safe-area-inset-bottom))!important}
+#d4-play-screen .d4-play-cards{min-width:0;touch-action:auto}
 #d4-play-screen{width:min(100%,760px);margin:0 auto;padding:14px;background:none}
 .d4-play-feature .d4-play-card{min-height:clamp(195px,34vh,320px);align-content:end;padding:16px;background:linear-gradient(0deg,#111d2b,#334d6e);background-size:cover;background-position:center}
 .d4-play-feature h3{font-size:clamp(24px,6vw,39px)}
