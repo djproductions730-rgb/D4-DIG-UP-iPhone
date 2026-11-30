@@ -869,7 +869,7 @@ const summary=analyticsSnapshot();
 const inc=summary.income,exp=summary.expense;
 let html=`<div class="d4-screen-intro"><div><h2>Finance Overview</h2><p>Track · Plan · Save · Grow</p></div><span class="d4-hero-art" aria-hidden="true">🪴</span></div><div class="hero px-home-balances"><div><small>🏦 Bank balance</small><strong>${bankAccounts.length?fmt(accountBalance(bankAccounts)):'Add your bank'}</strong><span>${bankAccounts.length} accounts</span></div><button type="button" onclick="go('pluxee')"><small>▣ Pluxee balance</small><strong>${fmt(accountBalance(pluxeeAccounts()))}</strong><span>Meal wallet ›</span></button></div>`;
 html+='<div class="split" style="margin:12px 0"><div class="smallstat"><div class="muted">↙ Income · This month</div><strong class="value" style="color:#08945a">'+fmt(inc)+'</strong></div><div class="smallstat"><div class="muted">↗ Expenses · This month</div><strong class="value" style="color:#df3e62">'+fmt(exp)+'</strong></div></div>';
-html+='<button type="button" class="d4-play-shortcut" data-d4-play-app><span class="d4-play-mark" aria-hidden="true">▶</span><span class="d4-play-shortcut-label"><strong>D4 Play</strong><small>Free movies</small></span><span class="d4-play-arrow" aria-hidden="true">›</span></button>';
+html+='<section class="d4-home-movies" aria-label="D4 Play movies"><div class="d4-home-movies-head"><h2>Movies</h2><button type="button" data-d4-play-app="movies">View all</button></div><div class="d4-home-movies-row"><button type="button" class="d4-play-shortcut" data-d4-play-app><span class="d4-play-mark" aria-hidden="true">▶</span><strong>D4 Play</strong></button><div class="d4-home-movies-track" role="group" aria-label="Published movies"></div><p class="d4-home-movies-status" role="status">Loading movies…</p></div></section>';
 html+='<div class="section-head"><h2>⚡ Quick Actions</h2><span class="pill">One-tap access</span></div>';
 const actions=[['pluxee-to-money','💳','Pluxee to Money','quick-green'],['expense','💸','Add Expense','quick-purple'],['online-shopping','🛒','Online Shopping','quick-pink'],['income','💰','Add Income','quick-green'],['transfer','🔁','Transfer','quick-blue'],['bank','🏦','Add Bank','quick-orange'],['history','🧾','History','quick-slate'],['loans','🪙','Loans & EMI','quick-pink'],['pluxee','▤','Pluxee Wallet','quick-purple'],['pluxee-credit','↙','Pluxee Income','quick-green'],['pluxee-spend','↗','Pluxee Spend','quick-pink']];
 html+='<div class="quick-grid">'+actions.map(([id,icon,name,theme])=>'<button type="button" class="quick-tile '+theme+'" data-quick="'+id+'" aria-label="'+tidy(name)+'"><span class="quick-icon" aria-hidden="true">'+(id==='pluxee-to-money'?'<span class="d4-transfer-art"><span class="d4-transfer-pluxee">P</span><span class="d4-transfer-arrow">➜</span><span class="d4-transfer-bank">🏦</span></span>':icon)+'</span><span class="quick-name">'+name+'</span>'+(id==='pluxee-to-money'?'<span class="d4-transfer-subtitle">PLUXEE → BANK</span>':'')+'</button>').join('')+'</div>';
@@ -1103,7 +1103,7 @@ if(analytics){e.preventDefault();if(analytics.dataset.analytics==='details')anal
 const spend=e.target.closest('[data-spend]');
 if(spend){e.preventDefault();openSpendCategory(spend.dataset.spend);return;}
 const playApp=e.target.closest('[data-d4-play-app]');
-if(playApp){e.preventDefault();window.openDigupPlay(playApp);return;}
+ if(playApp){e.preventDefault();window.openDigupPlay(playApp,playApp.dataset.d4PlayApp||'home');return;}
 const quick=e.target.closest('[data-quick]');
 if(quick){e.preventDefault();switch(quick.dataset.quick){
 case 'expense':openTransaction('Expense');break;
@@ -1362,6 +1362,20 @@ body>.d4-play-video[data-orientation="landscape"]:not([hidden]):not(:fullscreen)
 @media (orientation:landscape){
 body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(-90deg)}
 }
+.d4-home-movies{margin:14px 0}
+.d4-home-movies-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
+.d4-home-movies-head h2{margin:0}
+.d4-home-movies-head button{min-height:44px;padding:6px 10px;background:transparent;color:var(--ink);font-weight:750}
+.d4-home-movies-row{display:grid;grid-template-columns:clamp(80px,22vw,114px) minmax(0,1fr);gap:8px;align-items:center}
+.d4-home-movies-row .d4-play-shortcut{height:clamp(118px,34vw,162px);min-height:0;margin:0;padding:8px;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:linear-gradient(145deg,#b62549,#360d1d 80%);border-color:#b74d63}
+.d4-home-movies-track{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(79px,25vw,108px);gap:7px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding:3px}
+.d4-home-movies-track:empty{display:none}
+.d4-home-movies-status{margin:0;color:var(--ink);font-size:.875rem}
+.d4-home-movies-status[hidden]{display:none}
+.d4-home-movie{aspect-ratio:2/3;scroll-snap-align:start;position:relative;display:grid;align-items:end;overflow:hidden;padding:7px;border-radius:12px;background:#371326;color:#fff;text-align:left;font-size:.75rem;font-weight:750}
+.d4-home-movie img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.d4-home-movie span{position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#170711de;padding:4px;border-radius:5px}
+.d4-play-actions a.d4-play-button,.d4-player-tools a.d4-play-button{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 </style><script>
 (() => {
   const mediaOrigin = "https://d4-play-admin.djproductions730.chatgpt.site";
@@ -1386,7 +1400,75 @@ body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){
       return new Set();
     }
   }
-  window.openDigupPlay = function (returnFocus) {
+  function publishedMovies(movies) {
+    return movies.flatMap(movie => {
+      if (typeof movie?.id !== 'string' ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(movie.id) ||
+          typeof movie.title !== 'string' || !movie.title.trim()) return [];
+      const media = mediaOrigin + '/media/' + movie.id;
+      return [{id:movie.id,name:movie.title,title:movie.title,service:'D4 Play',poster:media+'/poster',video:media+'/video'}];
+    });
+  }
+  async function fetchCatalog(signal) {
+    const response = await fetch(mediaOrigin + '/api/movies', {
+      credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal
+    });
+    if (!response.ok) throw new Error('Catalog unavailable');
+    const data = await response.json();
+    if (!Array.isArray(data.movies)) throw new Error('Invalid catalog');
+    return data;
+  }
+  function downloadLink(title) {
+    const link = node('a', '↓ Download', 'd4-play-button');
+    link.href = title.video + '?download=1';
+    link.download = '';
+    link.setAttribute('aria-label', 'Download ' + title.name);
+    return link;
+  }
+  let homeRow;
+  let homeMovies;
+  let homeRequest;
+  function renderHomeMovies() {
+    if (!homeRow?.isConnected || !homeMovies) return;
+    const track = homeRow.querySelector('.d4-home-movies-track');
+    const status = homeRow.querySelector('.d4-home-movies-status');
+    track.replaceChildren(...homeMovies.map(title => {
+      const poster = button('', event => window.openDigupPlay(event.currentTarget, 'movies', title), 'd4-home-movie');
+      poster.setAttribute('aria-label', 'Play ' + title.name);
+      const image = node('img');
+      image.src = title.poster;
+      image.alt = '';
+      image.loading = 'lazy';
+      image.addEventListener('error', () => { image.hidden = true; }, {once:true});
+      poster.append(image, node('span', '▶ ' + title.name));
+      return poster;
+    }));
+    status.hidden = homeMovies.length > 0;
+    status.textContent = 'No published movies yet.';
+  }
+  function refreshHomeMovies() {
+    if (!homeRow?.isConnected || homeRequest) return;
+    homeRequest = fetchCatalog().then(data => {
+      const next = publishedMovies(data.movies);
+      if (homeMovies && next.length === homeMovies.length &&
+          next.every((title, i) => title.id === homeMovies[i].id && title.name === homeMovies[i].name)) return;
+      homeMovies = next;
+      renderHomeMovies();
+    }).catch(() => {
+      if (homeRow?.isConnected && !homeMovies) homeRow.querySelector('.d4-home-movies-status').textContent = 'Movies unavailable.';
+    }).finally(() => { homeRequest = undefined; });
+  }
+  function updateHomeRow() {
+    const row = document.querySelector('#view .d4-home-movies');
+    if (row === homeRow) return;
+    homeRow = row;
+    renderHomeMovies();
+    refreshHomeMovies();
+  }
+  new MutationObserver(updateHomeRow).observe(document.getElementById('view'), {childList:true});
+  updateHomeRow();
+  setInterval(refreshHomeMovies, 15000);
+  window.openDigupPlay = function (returnFocus, initialFilter = 'home', selectedTitle) {
     showSheet('D4 Play', '<section class="d4-play" id="d4-play-screen"></section>');
     const root = document.getElementById('d4-play-screen');
     const overlay = document.getElementById('overlay');
@@ -1396,7 +1478,7 @@ body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){
     back.setAttribute('aria-label', 'Back to DIG UP');
     const feature = node('div', '', 'd4-play-feature');
     const watchlist = readWatchlist();
-    let uploaded = [];
+    let uploaded = homeMovies || [];
     let timer;
     const uploadStatus = node('section', '', 'd4-upload-status');
     uploadStatus.hidden = true;
@@ -1407,7 +1489,7 @@ body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){
     const player = node('section', '', 'd4-play-video');
     player.hidden = true;
     player.setAttribute('aria-label','Movie player');
-    let filter = 'home';
+    let filter = initialFilter;
     const search = node('input', '', 'd4-play-search');
     search.type = 'search';
     search.placeholder = 'படத்தைத் தேடு';
@@ -1597,6 +1679,7 @@ body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){
         });
       }
       const footer = node('div', '', 'd4-player-footer');
+      tools.append(downloadLink(title));
       footer.append(timeline, tools, problem);
       player.replaceChildren(bar, stage, footer);
       document.body.append(player);
@@ -1653,7 +1736,7 @@ body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){
         save.setAttribute('aria-label', 'My List: ' + title.title);
       }
       updateSaveButton();
-      actions.append(launch, save);
+      actions.append(launch, save, downloadLink(title));
       item.append(actions);
       return item;
     }
@@ -1697,6 +1780,7 @@ body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){
     root.append(uploadStatus, player, search, feature, rowHeading, cards, empty, notice, status, filters);
     render();
     back.focus({preventScroll:true});
+    if (selectedTitle) play(selectedTitle, back);
     const observer = new MutationObserver(() => {
       if (overlay.classList.contains('open') && root.isConnected) return;
       loading.abort();
@@ -1708,14 +1792,8 @@ body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){
     observer.observe(overlay, {attributes:true, attributeFilter:['class']});
     observer.observe(sheet, {childList:true});
     function refreshCatalog() {
-    fetch(mediaOrigin + '/api/movies', {
-      credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:loading.signal
-    }).then(response => {
-      if (!response.ok) throw new Error('Catalog unavailable');
-      return response.json();
-    }).then(data => {
+    fetchCatalog(loading.signal).then(data => {
       if (loading.signal.aborted) return;
-      if (!Array.isArray(data.movies)) throw new Error('Invalid catalog');
       const entries = Array.isArray(data.uploads) ? data.uploads : [];
       const stages = {poster:'Uploading poster',video:'Uploading video',publishing:'Publishing'};
       uploadStatus.replaceChildren(...entries.filter(entry => entry?.title && Object.hasOwn(stages,entry.stage)).map(entry => {
@@ -1729,13 +1807,7 @@ body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){
         return row;
       }));
       uploadStatus.hidden = !uploadStatus.children.length;
-      const next = data.movies.flatMap(movie => {
-        if (!movie || typeof movie.id !== 'string' ||
-            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(movie.id) ||
-            typeof movie.title !== 'string' || !movie.title.trim()) return [];
-        const media = mediaOrigin + '/media/' + movie.id;
-        return [{id:movie.id,name:movie.title,title:movie.title,service:'D4 Play',poster:media+'/poster',video:media+'/video'}];
-      });
+      const next = publishedMovies(data.movies);
       const changed = catalogState !== 'ready' || next.length !== uploaded.length ||
         next.some((title, i) => title.id !== uploaded[i].id || title.name !== uploaded[i].name);
       uploaded = next;
