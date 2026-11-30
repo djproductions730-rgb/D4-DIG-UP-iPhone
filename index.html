@@ -869,8 +869,9 @@ const summary=analyticsSnapshot();
 const inc=summary.income,exp=summary.expense;
 let html=`<div class="d4-screen-intro"><div><h2>Finance Overview</h2><p>Track · Plan · Save · Grow</p></div><span class="d4-hero-art" aria-hidden="true">🪴</span></div><div class="hero px-home-balances"><div><small>🏦 Bank balance</small><strong>${bankAccounts.length?fmt(accountBalance(bankAccounts)):'Add your bank'}</strong><span>${bankAccounts.length} accounts</span></div><button type="button" onclick="go('pluxee')"><small>▣ Pluxee balance</small><strong>${fmt(accountBalance(pluxeeAccounts()))}</strong><span>Meal wallet ›</span></button></div>`;
 html+='<div class="split" style="margin:12px 0"><div class="smallstat"><div class="muted">↙ Income · This month</div><strong class="value" style="color:#08945a">'+fmt(inc)+'</strong></div><div class="smallstat"><div class="muted">↗ Expenses · This month</div><strong class="value" style="color:#df3e62">'+fmt(exp)+'</strong></div></div>';
+html+='<button type="button" class="d4-play-shortcut" data-d4-play-app><span class="d4-play-mark" aria-hidden="true">▶</span><span class="d4-play-shortcut-label"><strong>D4 Play</strong><small>Free movies &amp; series</small></span><span class="d4-play-arrow" aria-hidden="true">›</span></button>';
 html+='<div class="section-head"><h2>⚡ Quick Actions</h2><span class="pill">One-tap access</span></div>';
-const actions=[['pluxee-to-money','💳','Pluxee to Money','quick-green'],['d4-play','▶','D4 Play','quick-blue'],['expense','💸','Add Expense','quick-purple'],['online-shopping','🛒','Online Shopping','quick-pink'],['income','💰','Add Income','quick-green'],['transfer','🔁','Transfer','quick-blue'],['bank','🏦','Add Bank','quick-orange'],['history','🧾','History','quick-slate'],['loans','🪙','Loans & EMI','quick-pink'],['pluxee','▤','Pluxee Wallet','quick-purple'],['pluxee-credit','↙','Pluxee Income','quick-green'],['pluxee-spend','↗','Pluxee Spend','quick-pink']];
+const actions=[['pluxee-to-money','💳','Pluxee to Money','quick-green'],['expense','💸','Add Expense','quick-purple'],['online-shopping','🛒','Online Shopping','quick-pink'],['income','💰','Add Income','quick-green'],['transfer','🔁','Transfer','quick-blue'],['bank','🏦','Add Bank','quick-orange'],['history','🧾','History','quick-slate'],['loans','🪙','Loans & EMI','quick-pink'],['pluxee','▤','Pluxee Wallet','quick-purple'],['pluxee-credit','↙','Pluxee Income','quick-green'],['pluxee-spend','↗','Pluxee Spend','quick-pink']];
 html+='<div class="quick-grid">'+actions.map(([id,icon,name,theme])=>'<button type="button" class="quick-tile '+theme+'" data-quick="'+id+'" aria-label="'+tidy(name)+'"><span class="quick-icon" aria-hidden="true">'+(id==='pluxee-to-money'?'<span class="d4-transfer-art"><span class="d4-transfer-pluxee">P</span><span class="d4-transfer-arrow">➜</span><span class="d4-transfer-bank">🏦</span></span>':icon)+'</span><span class="quick-name">'+name+'</span>'+(id==='pluxee-to-money'?'<span class="d4-transfer-subtitle">PLUXEE → BANK</span>':'')+'</button>').join('')+'</div>';
 
 return html + (window.renderTopSpends ? window.renderTopSpends() : '') + monthlyTrends();
@@ -1101,6 +1102,8 @@ const analytics=e.target.closest('[data-analytics]');
 if(analytics){e.preventDefault();if(analytics.dataset.analytics==='details')analyticsDetails();return;}
 const spend=e.target.closest('[data-spend]');
 if(spend){e.preventDefault();openSpendCategory(spend.dataset.spend);return;}
+const playApp=e.target.closest('[data-d4-play-app]');
+if(playApp){e.preventDefault();window.openDigupPlay(playApp);return;}
 const quick=e.target.closest('[data-quick]');
 if(quick){e.preventDefault();switch(quick.dataset.quick){
 case 'expense':openTransaction('Expense');break;
@@ -1109,7 +1112,6 @@ case 'income':openTransaction('Income');break;
 case 'transfer':openTransfer();break;
 case 'bank':openBankPicker();break;
 case 'history':go('transactions');break;
-case 'd4-play':window.openDigupPlay();break;
 case 'loans':go('loans');break;
 case 'pluxee':go('pluxee');break;
 case 'pluxee-to-money':openPluxeeToMoney();break;
@@ -1258,7 +1260,23 @@ setupPairUI({mode:'digup',stores:[
 .d4-play-card,.d4-play-player{border:1px solid #3b4c67;background:#1c283a;border-radius:12px;padding:10px}
 .d4-play-card{display:grid;gap:6px;align-content:start}
 .d4-play-player iframe{display:block;width:100%;min-height:200px;aspect-ratio:16/9;margin:0 0 8px;border:0;background:#090e18}
-.d4-play :focus-visible{outline:2px solid #bdeee3;outline-offset:2px}
+.d4-play :focus-visible,.d4-play-shortcut:focus-visible{outline:2px solid #bdeee3;outline-offset:2px}
+
+.d4-play-shortcut{box-sizing:border-box;width:100%;min-height:70px;display:flex;align-items:center;gap:12px;margin:3px 0 13px;padding:10px 14px;text-align:left;cursor:pointer;border:1px solid #465c72;border-radius:17px;background:linear-gradient(112deg,#192c3b,#172136);color:#f4fbff!important}
+.d4-play-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:13px;background:#bdeee3;color:#102c30;font-size:19px}
+.d4-play-shortcut-label{display:grid;gap:2px;flex:1}
+.d4-play-shortcut-label strong{font-size:19px}
+.d4-play-shortcut-label small,.d4-play-arrow{color:#b5d4dc}
+.d4-play-arrow{font-size:27px}
+#overlay.open:has(#d4-play-screen){padding:0!important;inset:0!important;align-items:stretch!important;justify-content:center!important;background:#101828!important}
+#overlay.open #sheet:has(#d4-play-screen){width:100%!important;max-width:none!important;height:100%!important;max-height:none!important;border:0!important;border-radius:0!important;background:#101828!important;box-shadow:none!important}
+#sheet:has(#d4-play-screen)>.sheet-head{display:flex;justify-content:flex-start;align-items:center;gap:10px;background:#152135;border-bottom-color:#3b516b;padding:12px 14px;padding-top:max(12px, env(safe-area-inset-top));min-height:62px}
+#sheet:has(#d4-play-screen)>.sheet-head h2{padding:0}
+#sheet:has(#d4-play-screen)>.sheet-head .x{position:static;order:-1;width:auto;min-width:64px;height:44px;padding:0 9px;background:#24354c!important;border-color:#536985!important}
+#sheet:has(#d4-play-screen)>.sheet-scroll{padding:0 0 max(12px, env(safe-area-inset-bottom))!important}
+#d4-play-screen{width:min(100%,760px);margin:0 auto;padding:14px;background:none}
+.d4-play-feature .d4-play-card{min-height:clamp(195px,34vh,320px);align-content:end;padding:16px;background:linear-gradient(0deg,#111d2b,#334d6e);background-size:cover;background-position:center}
+.d4-play-feature h3{font-size:clamp(24px,6vw,39px)}
 </style><script>
 (() => {
   const catalog = [
@@ -1298,10 +1316,15 @@ setupPairUI({mode:'digup',stores:[
       return new Set();
     }
   }
-  window.openDigupPlay = function () {
+  window.openDigupPlay = function (returnFocus) {
     showSheet('D4 Play', '<section class="d4-play" id="d4-play-screen"></section>');
     const root = document.getElementById('d4-play-screen');
     const overlay = document.getElementById('overlay');
+    const sheet = root.closest('#sheet');
+    const back = sheet.querySelector('.sheet-head .x');
+    back.textContent = '‹ Back';
+    back.setAttribute('aria-label', 'Back to DIG UP');
+    const feature = node('div', '', 'd4-play-feature');
     const watchlist = readWatchlist();
     let filter = 'all';
     let currentPlayButton;
@@ -1351,8 +1374,11 @@ setupPairUI({mode:'digup',stores:[
       filters.append(item);
       return [key, item];
     });
-    function card(title) {
+    function card(title, featured = false) {
       const item = node('article', '', 'd4-play-card');
+      if (featured && title.video) {
+        item.style.backgroundImage = 'linear-gradient(0deg,#0b1627 0%,#0b1627ae 42%,#0b162722 100%), url(https://i.ytimg.com/vi/' + title.video + '/hqdefault.jpg)';
+      }
       item.append(node('h3', title.name), node('p', title.service, 'd4-play-muted'));
       const actions = node('div', '', 'd4-play-actions');
       const launch = title.video
@@ -1391,19 +1417,24 @@ setupPairUI({mode:'digup',stores:[
         (title.name.includes(term) || title.title.toLowerCase().includes(term))
       );
       for (const [key, control] of controls) control.setAttribute('aria-pressed', String(key === filter));
-      cards.replaceChildren(...visible.map(card));
+      const featured = filter === 'all' && !term ? catalog[0] : null;
+      feature.hidden = !featured;
+      feature.replaceChildren(...(featured ? [card(featured, true)] : []));
+      cards.replaceChildren(...visible.filter(title => title !== featured).map(title => card(title)));
       empty.hidden = visible.length > 0;
     }
     search.addEventListener('input', render);
-    root.append(player, search, filters, cards, empty, notice, status);
+    root.append(player, feature, search, filters, cards, empty, notice, status);
     render();
+    back.focus({preventScroll:true});
     const observer = new MutationObserver(() => {
       if (overlay.classList.contains('open') && root.isConnected) return;
       stopPlayback(false);
       observer.disconnect();
+      if (!overlay.classList.contains('open') && returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
     });
     observer.observe(overlay, {attributes:true, attributeFilter:['class']});
-    observer.observe(root.closest('#sheet'), {childList:true});
+    observer.observe(sheet, {childList:true});
   };
 })();
 </script></body></html>
