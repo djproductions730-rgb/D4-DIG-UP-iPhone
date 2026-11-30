@@ -1303,6 +1303,16 @@ setupPairUI({mode:'digup',stores:[
 .d4-upload-row{display:grid;gap:5px;padding:10px 12px;border-radius:12px;background:#301019;border:1px solid #783444}
 .d4-upload-row span{font-size:13px;color:#ffd0d6}
 .d4-upload-row progress{width:100%;height:7px;accent-color:#ff5367}
+#overlay.open:has(#d4-play-screen),#overlay.open #sheet:has(#d4-play-screen){background:radial-gradient(ellipse at 86% 0%,#67192e,transparent 50%),radial-gradient(ellipse at 0% 62%,#3b101d,transparent 48%),#11080d!important}
+#sheet:has(#d4-play-screen)>.sheet-head{background:#280e19dd;backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 #ffb7ca33,0 8px 24px #09000644}
+.d4-play-shortcut{background:linear-gradient(150deg,#562135e8,#241019e8);box-shadow:inset 0 1px 0 #ffc8d64d,0 7px 22px #1f05164d}
+.d4-play-mark{background:linear-gradient(155deg,#ff9cab,#ff4b60 52%,#cd183f);box-shadow:inset 0 1px 1px #fff8,0 4px 14px #ff305b4d}
+#d4-play-screen .d4-play-card,#d4-play-screen .d4-play-video,.d4-upload-row{background:linear-gradient(155deg,#431928e8,#200d18ec);box-shadow:inset 0 1px 0 #ffc8d642,0 7px 20px #05000655;backdrop-filter:blur(16px)}
+#d4-play-screen .d4-play-feature .d4-play-card{border-radius:23px;border-color:#ac536a;box-shadow:inset 0 1px 0 #ffcad875,0 12px 35px #100007b0}
+#d4-play-screen .d4-play-button,#d4-play-screen .d4-play-search{background:linear-gradient(160deg,#4b1e31e8,#2d101ee8);box-shadow:inset 0 1px 0 #ffc8d638}
+#d4-play-screen .d4-play-primary,#d4-play-screen .d4-play-button[aria-pressed=true]{background:linear-gradient(150deg,#ff91a0,#ff566b 55%,#ed3d58);color:#23060d;box-shadow:inset 0 1px 0 #ffe4e2b0,0 3px 12px #21030e80}
+#d4-play-screen :focus-visible,.d4-play-shortcut:focus-visible{outline-color:#ff9cab}
+
 </style><script>
 (() => {
   const mediaOrigin = "https://d4-play-admin.djproductions730.chatgpt.site";
