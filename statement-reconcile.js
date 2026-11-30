@@ -130,8 +130,9 @@
  }
  window.openStatementReconciliation = function () {
   showSheet('Statement Auto-Correction',
-   '<p>Choose a D4 correction file. The app saves a backup and applies the correction automatically.</p>' +
-   '<input type="file" id="statement-reconcile-file" accept=".json,.pdf,application/json,application/pdf" style="max-width:100%">' +
+   '<form id="statement-reconcile-form"><p>Choose a D4 correction file and tap Submit. The app saves a backup before applying the correction.</p>' +
+   '<input type="file" id="statement-reconcile-file" accept=".json,.pdf,application/json,application/pdf" style="max-width:100%" required>' +
+   '<div style="margin-top:12px"><button type="submit" class="button" id="statement-reconcile-submit" disabled>Submit</button></div></form>' +
    '<p role="status" id="statement-reconcile-status"></p><div id="statement-reconcile-preview"></div>' +
    '<button type="button" class="button ghost" id="statement-reconcile-backup"' +
    (localStorage.getItem(backupKey) ? '' : ' hidden') + '>Download pre-correction backup</button>');
@@ -147,11 +148,23 @@
    link.click();
    setTimeout(() => URL.revokeObjectURL(url), 3000);
   });
-  input.addEventListener('change', async () => {
+  const form = document.getElementById('statement-reconcile-form');
+  const submit = document.getElementById('statement-reconcile-submit');
+  form.addEventListener('change', () => {
+   submit.disabled = !input.files?.length;
+   output.replaceChildren();
+   status.textContent = '';
+  });
+  form.addEventListener('submit', async (event) => {
+   event.preventDefault();
+   if (submit.disabled) return;
    output.replaceChildren();
    status.textContent = '';
    const file = input.files?.[0];
    if (!file) return;
+   submit.disabled = true;
+   input.disabled = true;
+   status.textContent = 'Applying correction…';
    try {
     if (file.size > 10e6) throw Error('The file must be smaller than 10 MB.');
     const doc = readStatement(new Uint8Array(await file.arrayBuffer()));
@@ -175,7 +188,11 @@
      '<p>HDFC ' + fmt(totals.HDFC) + ' · Axis ' + fmt(totals.Axis) + '<br><b>Total ' +
      fmt(totals.HDFC+totals.Axis) + '</b></p>';
    } catch (error) { status.textContent = error.message; }
-   finally { if (input.files?.[0] === file) input.value = ''; }
+   finally {
+    if (input.files?.[0] === file) input.value = '';
+    input.disabled = false;
+    submit.disabled = !input.files?.length;
+   }
   });
  };
 })();
