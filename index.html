@@ -1279,6 +1279,30 @@ setupPairUI({mode:'digup',stores:[
 .d4-play-video video{display:block;width:100%;max-height:min(69vh,620px);margin:6px 0;border-radius:8px;background:#050a10}
 .d4-play-video-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .d4-play-poster{display:block;width:auto;max-width:100%;height:clamp(132px,30vh,245px);object-fit:contain;border-radius:9px;justify-self:start;margin-bottom:4px}
+
+#d4-play-screen{width:min(100%,980px);gap:14px;color:#fff}
+#overlay.open:has(#d4-play-screen),#overlay.open #sheet:has(#d4-play-screen){background:#11090c!important}
+#sheet:has(#d4-play-screen)>.sheet-head{background:#220d14;border-color:#592435}
+#sheet:has(#d4-play-screen)>.sheet-head .x{background:#391820!important;border-color:#7d3749!important}
+.d4-play-shortcut{background:linear-gradient(105deg,#44121e,#211018);border-color:#803446}
+.d4-play-mark{background:#ff5367;color:#23080e}
+.d4-play-shortcut-label small,.d4-play-arrow{color:#ffd0d6}
+#d4-play-screen .d4-play-muted{color:#edc1ca}
+#d4-play-screen .d4-play-card,#d4-play-screen .d4-play-video{background:#240e15;border-color:#5d2635}
+#d4-play-screen .d4-play-button,#d4-play-screen .d4-play-search{background:#351621;border-color:#743646;color:#fff}
+#d4-play-screen .d4-play-primary,#d4-play-screen .d4-play-button[aria-pressed=true]{background:#ff5367;border-color:#ff5367;color:#240b12}
+#d4-play-screen .d4-play-search::placeholder{color:#edc1ca}
+#d4-play-screen .d4-play-feature .d4-play-card{position:relative;isolation:isolate;overflow:hidden;min-height:clamp(270px,51vh,510px);background:radial-gradient(ellipse at top right,#7a2239,#220c14 70%)}
+#d4-play-screen .d4-play-feature .d4-play-card:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#16080ff9 2%,#16080fa3 36%,transparent 84%);z-index:-1;pointer-events:none}
+#d4-play-screen .d4-play-feature .d4-play-poster{position:absolute;inset:0 0 0 auto;z-index:-2;height:100%;width:100%;margin:0;border-radius:0;object-fit:contain;object-position:top right}
+#d4-play-screen .d4-play-cards{display:grid;grid-auto-flow:column;grid-template-columns:none;grid-auto-columns:clamp(156px,44vw,205px);overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 9px}
+#d4-play-screen .d4-play-cards .d4-play-card{scroll-snap-align:start}
+#d4-play-screen .d4-play-cards .d4-play-poster{width:100%;height:auto;aspect-ratio:2/3;object-fit:cover}
+.d4-play-row-title{font-size:19px}
+.d4-upload-status{display:grid;gap:8px}
+.d4-upload-row{display:grid;gap:5px;padding:10px 12px;border-radius:12px;background:#301019;border:1px solid #783444}
+.d4-upload-row span{font-size:13px;color:#ffd0d6}
+.d4-upload-row progress{width:100%;height:7px;accent-color:#ff5367}
 </style><script>
 (() => {
   const mediaOrigin = "https://d4-play-admin.djproductions730.chatgpt.site";
@@ -1314,6 +1338,9 @@ setupPairUI({mode:'digup',stores:[
     const feature = node('div', '', 'd4-play-feature');
     const watchlist = readWatchlist();
     let uploaded = [];
+    let timer;
+    const uploadStatus = node('section', '', 'd4-upload-status');
+    uploadStatus.hidden = true;
     let catalogState = 'loading';
     let activeVideo;
     let returnToPlay;
@@ -1381,13 +1408,13 @@ setupPairUI({mode:'digup',stores:[
       filters.append(item);
       return [key, item];
     });
-    function card(title) {
+    function card(title, featured = false) {
       const item = node('article', '', 'd4-play-card');
       if (title.poster) {
         const poster = node('img', '', 'd4-play-poster');
         poster.alt = title.name + ' movie poster';
         poster.src = title.poster;
-        poster.loading = 'lazy';
+        poster.loading = featured ? 'eager' : 'lazy';
         poster.referrerPolicy = 'no-referrer';
         poster.addEventListener('error', () => { poster.hidden = true; }, {once:true});
         item.append(poster);
@@ -1431,26 +1458,30 @@ setupPairUI({mode:'digup',stores:[
       for (const [key, control] of controls) control.setAttribute('aria-pressed', String(key === filter));
       const featured = filter === 'all' && !term ? movies[0] : null;
       feature.hidden = !featured;
-      feature.replaceChildren(...(featured ? [card(featured)] : []));
+      feature.replaceChildren(...(featured ? [card(featured, true)] : []));
       cards.replaceChildren(...visible.filter(title => title !== featured).map(title => card(title)));
+      cards.previousElementSibling.hidden = !cards.children.length;
       empty.hidden = visible.length > 0;
       empty.textContent = catalogState === 'loading' ? 'படங்கள் ஏற்றப்படுகின்றன…'
         : catalogState === 'error' ? 'படங்களை இப்போது load செய்ய முடியவில்லை.'
         : !uploaded.length ? 'இன்னும் படங்கள் publish செய்யப்படவில்லை.' : 'இந்தத் தேர்வில் எதுவும் இல்லை.';
     }
     search.addEventListener('input', render);
-    root.append(player, feature, search, filters, cards, empty, notice, status);
+    const rowHeading = node('h3', 'Published movies', 'd4-play-row-title');
+    root.append(player, uploadStatus, feature, search, filters, rowHeading, cards, empty, notice, status);
     render();
     back.focus({preventScroll:true});
     const observer = new MutationObserver(() => {
       if (overlay.classList.contains('open') && root.isConnected) return;
       loading.abort();
+      clearTimeout(timer);
       closePlayer(false);
       observer.disconnect();
       if (!overlay.classList.contains('open') && returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
     });
     observer.observe(overlay, {attributes:true, attributeFilter:['class']});
     observer.observe(sheet, {childList:true});
+    function refreshCatalog() {
     fetch(mediaOrigin + '/api/movies', {
       credentials:'omit', cache:'no-store', referrerPolicy:'no-referrer', signal:loading.signal
     }).then(response => {
@@ -1459,20 +1490,43 @@ setupPairUI({mode:'digup',stores:[
     }).then(data => {
       if (loading.signal.aborted) return;
       if (!Array.isArray(data.movies)) throw new Error('Invalid catalog');
-      uploaded = data.movies.flatMap(movie => {
+      const entries = Array.isArray(data.uploads) ? data.uploads : [];
+      const stages = {poster:'Uploading poster',video:'Uploading video',publishing:'Publishing'};
+      uploadStatus.replaceChildren(...entries.filter(entry => entry?.title && Object.hasOwn(stages,entry.stage)).map(entry => {
+        const row = node('div', '', 'd4-upload-row');
+        const percent = Math.min(99, Math.max(0, Number(entry.percent) || 0));
+        const meter = node('progress');
+        meter.max = 100;
+        meter.value = percent;
+        meter.setAttribute('aria-label', 'Upload progress for ' + entry.title);
+        row.append(node('strong', entry.title), node('span', stages[entry.stage] + ' · ' + percent + '%'), meter);
+        return row;
+      }));
+      uploadStatus.hidden = !uploadStatus.children.length;
+      const next = data.movies.flatMap(movie => {
         if (!movie || typeof movie.id !== 'string' ||
             !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(movie.id) ||
             typeof movie.title !== 'string' || !movie.title.trim()) return [];
         const media = mediaOrigin + '/media/' + movie.id;
         return [{id:movie.id,name:movie.title,title:movie.title,service:'D4 Play',poster:media+'/poster',video:media+'/video'}];
       });
+      const changed = catalogState !== 'ready' || next.length !== uploaded.length ||
+        next.some((title, i) => title.id !== uploaded[i].id || title.name !== uploaded[i].name);
+      uploaded = next;
       catalogState = 'ready';
-      render();
+      if (changed) render();
     }).catch(() => {
       if (loading.signal.aborted) return;
-      catalogState = 'error';
-      render();
+      uploadStatus.hidden = true;
+      if (catalogState !== 'ready') {
+        catalogState = 'error';
+        render();
+      }
+    }).finally(() => {
+      if (!loading.signal.aborted) timer = setTimeout(refreshCatalog, 5000);
     });
+    }
+    refreshCatalog();
   };
 })();
 </script><script src="./statement-reconcile.js"></script></body></html>
