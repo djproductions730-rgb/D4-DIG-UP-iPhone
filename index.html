@@ -1353,6 +1353,15 @@ body>.d4-play-video .d4-player-center button{border-radius:999px}
 body>.d4-play-video .d4-player-center .d4-play-primary{background:#b71534;min-height:52px}
 body>.d4-play-video .d4-player-footer{margin:0}
 body>.d4-play-video .d4-play-muted{color:#ffd5df;margin:5px 0 0}
+
+body>.d4-play-video .d4-player-stage{touch-action:none}
+.d4-gesture-note{position:absolute;top:12px;left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:12px;background:#290a18e8;color:#fff;pointer-events:none;text-align:center}
+@media (orientation:portrait){
+body>.d4-play-video[data-orientation="landscape"]:not([hidden]):not(:fullscreen){inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}
+}
+@media (orientation:landscape){
+body>.d4-play-video[data-orientation="portrait"]:not([hidden]):not(:fullscreen){inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(-90deg)}
+}
 </style><script>
 (() => {
   const mediaOrigin = "https://d4-play-admin.djproductions730.chatgpt.site";
@@ -1499,15 +1508,26 @@ body>.d4-play-video .d4-play-muted{color:#ffd5df;margin:5px 0 0}
       volume.setAttribute('aria-label', 'Volume');
       const volumeLabel = node('label', 'Volume');
       volumeLabel.append(volume);
-      volume.addEventListener('input', () => {
-        const desired = Number(volume.value);
+      function setVolume(desired) {
         video.volume = desired;
         video.muted = desired === 0;
-        if (Math.abs(video.volume - desired) > 0.01) {
-          volume.value = video.volume;
-          problem.textContent = 'Volume மாற்ற iPhone-ன் volume buttons பயன்படுத்துங்க.';
-        }
+        const changed = Math.abs(video.volume - desired) <= 0.01;
+        volume.value = video.muted ? 0 : video.volume;
+        return changed || desired === 0;
+      }
+      volume.addEventListener('input', () => {
+        if (!setVolume(Number(volume.value))) problem.textContent = 'Volume மாற்ற iPhone-ன் volume buttons பயன்படுத்துங்க.';
       });
+      const orientation = node('select', '', 'd4-play-button');
+      orientation.setAttribute('aria-label', 'Player orientation');
+      for (const [value,label] of [['portrait','Portrait'],['landscape','Landscape']]) {
+        const option = node('option', label);
+        option.value = value;
+        orientation.append(option);
+      }
+      orientation.value = matchMedia('(orientation: landscape)').matches ? 'landscape' : 'portrait';
+      player.dataset.orientation = orientation.value;
+      orientation.addEventListener('change', () => { player.dataset.orientation = orientation.value; });
       const expand = button('⛶ Full screen', async () => {
         try {
           if (document.fullscreenElement === player) await document.exitFullscreen();
@@ -1521,13 +1541,61 @@ body>.d4-play-video .d4-play-muted{color:#ffd5df;margin:5px 0 0}
           problem.textContent = 'Player ஏற்கெனவே முழு app screen-ல் திறந்திருக்கிறது.';
         }
       }, 'd4-play-button');
-      tools.append(time, speed, volumeLabel, expand);
+      tools.append(time, speed, volumeLabel, orientation, expand);
       video.addEventListener('error', () => {
         const errors = {2:'வீடியோ download ஆகவில்லை. இணைய இணைப்பைச் சரிபார்க்கவும்.',3:'இந்த வீடியோவை decode செய்ய முடியவில்லை. H.264 / AAC MP4 பயன்படுத்தவும்.',4:'வீடியோ source அல்லது format-ஐ இந்த browser இயக்க முடியவில்லை.'};
         problem.textContent = errors[video.error?.code] || 'வீடியோ திறக்கவில்லை.';
       });
       const stage = node('div', '', 'd4-player-stage');
-      stage.append(video, actions);
+      const gestureNote = node('span', '', 'd4-gesture-note');
+      gestureNote.hidden = true;
+      gestureNote.setAttribute('role', 'status');
+      stage.append(video, actions, gestureNote);
+      let brightness = 1;
+      let drag;
+      function coordinates(event) {
+        const rect = stage.getBoundingClientRect();
+        const landscapeViewport = matchMedia('(orientation: landscape)').matches;
+        if (!document.fullscreenElement && player.dataset.orientation === 'landscape' && !landscapeViewport) {
+          return {x:event.clientY-rect.top,y:rect.right-event.clientX,width:rect.height,height:rect.width};
+        }
+        if (!document.fullscreenElement && player.dataset.orientation === 'portrait' && landscapeViewport) {
+          return {x:rect.bottom-event.clientY,y:event.clientX-rect.left,width:rect.height,height:rect.width};
+        }
+        return {x:event.clientX-rect.left,y:event.clientY-rect.top,width:rect.width,height:rect.height};
+      }
+      stage.addEventListener('pointerdown', event => {
+        if (!event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+        const start = coordinates(event);
+        const left = start.x < start.width / 2;
+        drag = {id:event.pointerId,left,start,initial:left ? brightness : video.muted ? 0 : video.volume};
+        stage.setPointerCapture(event.pointerId);
+      });
+      stage.addEventListener('pointermove', event => {
+        if (!drag || drag.id !== event.pointerId) return;
+        const point = coordinates(event);
+        const delta = drag.start.y - point.y;
+        if (Math.abs(delta) < 7 || Math.abs(delta) < Math.abs(point.x-drag.start.x)) return;
+        const value = drag.initial + delta / Math.max(80, point.height * 0.65);
+        if (drag.left) {
+          brightness = Math.min(1.5, Math.max(0.25, value));
+          video.style.filter = 'brightness(' + brightness + ')';
+          gestureNote.textContent = 'Brightness ' + Math.round(brightness*100) + '%';
+        } else {
+          const desired = Math.min(1, Math.max(0, value));
+          gestureNote.textContent = setVolume(desired)
+            ? 'Volume ' + Math.round(desired*100) + '%'
+            : 'iPhone volume buttons பயன்படுத்துங்க';
+        }
+        gestureNote.hidden = false;
+      });
+      for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+        stage.addEventListener(event, pointer => {
+          if (drag?.id !== pointer.pointerId) return;
+          drag = undefined;
+          gestureNote.hidden = true;
+        });
+      }
       const footer = node('div', '', 'd4-player-footer');
       footer.append(timeline, tools, problem);
       player.replaceChildren(bar, stage, footer);
