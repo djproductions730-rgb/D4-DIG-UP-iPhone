@@ -870,7 +870,7 @@ const inc=summary.income,exp=summary.expense;
 let html=`<div class="d4-screen-intro"><div><h2>Finance Overview</h2><p>Track · Plan · Save · Grow</p></div><span class="d4-hero-art" aria-hidden="true">🪴</span></div><div class="hero px-home-balances"><div><small>🏦 Bank balance</small><strong>${bankAccounts.length?fmt(accountBalance(bankAccounts)):'Add your bank'}</strong><span>${bankAccounts.length} accounts</span></div><button type="button" onclick="go('pluxee')"><small>▣ Pluxee balance</small><strong>${fmt(accountBalance(pluxeeAccounts()))}</strong><span>Meal wallet ›</span></button></div>`;
 html+='<div class="split" style="margin:12px 0"><div class="smallstat"><div class="muted">↙ Income · This month</div><strong class="value" style="color:#08945a">'+fmt(inc)+'</strong></div><div class="smallstat"><div class="muted">↗ Expenses · This month</div><strong class="value" style="color:#df3e62">'+fmt(exp)+'</strong></div></div>';
 html+='<div class="section-head"><h2>⚡ Quick Actions</h2><span class="pill">One-tap access</span></div>';
-const actions=[['pluxee-to-money','💳','Pluxee to Money','quick-green'],['expense','💸','Add Expense','quick-purple'],['online-shopping','🛒','Online Shopping','quick-pink'],['income','💰','Add Income','quick-green'],['transfer','🔁','Transfer','quick-blue'],['bank','🏦','Add Bank','quick-orange'],['history','🧾','History','quick-slate'],['loans','🪙','Loans & EMI','quick-pink'],['pluxee','▤','Pluxee Wallet','quick-purple'],['pluxee-credit','↙','Pluxee Income','quick-green'],['pluxee-spend','↗','Pluxee Spend','quick-pink']];
+const actions=[['pluxee-to-money','💳','Pluxee to Money','quick-green'],['expense','💸','Add Expense','quick-purple'],['online-shopping','🛒','Online Shopping','quick-pink'],['income','💰','Add Income','quick-green'],['transfer','🔁','Transfer','quick-blue'],['bank','🏦','Add Bank','quick-orange'],['history','🧾','History','quick-slate'],['loans','🪙','Loans & EMI','quick-pink'],['pluxee','▤','Pluxee Wallet','quick-purple'],['pluxee-credit','↙','Pluxee Income','quick-green'],['pluxee-spend','↗','Pluxee Spend','quick-pink'],['d4-play','▶','D4 Play','quick-blue']];
 html+='<div class="quick-grid">'+actions.map(([id,icon,name,theme])=>'<button type="button" class="quick-tile '+theme+'" data-quick="'+id+'" aria-label="'+tidy(name)+'"><span class="quick-icon" aria-hidden="true">'+(id==='pluxee-to-money'?'<span class="d4-transfer-art"><span class="d4-transfer-pluxee">P</span><span class="d4-transfer-arrow">➜</span><span class="d4-transfer-bank">🏦</span></span>':icon)+'</span><span class="quick-name">'+name+'</span>'+(id==='pluxee-to-money'?'<span class="d4-transfer-subtitle">PLUXEE → BANK</span>':'')+'</button>').join('')+'</div>';
 
 return html + (window.renderTopSpends ? window.renderTopSpends() : '') + monthlyTrends();
@@ -1109,6 +1109,7 @@ case 'income':openTransaction('Income');break;
 case 'transfer':openTransfer();break;
 case 'bank':openBankPicker();break;
 case 'history':go('transactions');break;
+case 'd4-play':window.openDigupPlay();break;
 case 'loans':go('loans');break;
 case 'pluxee':go('pluxee');break;
 case 'pluxee-to-money':openPluxeeToMoney();break;
@@ -1242,7 +1243,170 @@ setupPairUI({mode:'digup',stores:[
  document.addEventListener('click',event=>{if(event.target.closest('[data-pair-sync]')){event.preventDefault();warn()}});
  window.addEventListener('open-pair-sync',warn);
 }
-</script><script src="./trip-expense-linked.js?v=46"></script><script src="./goa-journal-screen.js?v=45"></script></body></html>
+</script><script src="./trip-expense-linked.js?v=46"></script><script src="./goa-journal-screen.js?v=45"></script><style>
+.d4-play{display:grid;gap:11px;color-scheme:dark;background:#131b29;color:#f7fbff;border-radius:16px;padding:12px}
+.d4-play [hidden]{display:none!important}
+.d4-play h3,.d4-play p{margin:0;color:inherit}
+.d4-play .d4-play-muted{color:#bac8da;font-size:13px}
+.d4-play-search{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid #475874;border-radius:10px;background:#1c283a;color:#f7fbff;font:inherit}
+.d4-play-search::placeholder{color:#bac8da}
+.d4-play-filters,.d4-play-actions,.d4-play-player-head{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.d4-play-player-head{justify-content:space-between;margin-bottom:8px}
+.d4-play-button{box-sizing:border-box;display:inline-block;border:1px solid #536985;border-radius:9px;background:#24344d;color:#f7fbff;padding:6px 9px;text-decoration:none;font:600 13px/1.4 system-ui,sans-serif;cursor:pointer}
+.d4-play .d4-play-primary,.d4-play-button[aria-pressed=true]{border-color:#bdeee3;background:#bdeee3;color:#122d31}
+.d4-play-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px}
+.d4-play-card,.d4-play-player{border:1px solid #3b4c67;background:#1c283a;border-radius:12px;padding:10px}
+.d4-play-card{display:grid;gap:6px;align-content:start}
+.d4-play-player iframe{display:block;width:100%;min-height:200px;aspect-ratio:16/9;margin:0 0 8px;border:0;background:#090e18}
+.d4-play :focus-visible{outline:2px solid #bdeee3;outline-offset:2px}
+</style><script>
+(() => {
+  const catalog = [
+    {id:'angadi', name:'அங்காடித் தெரு', title:'Angadi Theru', service:'Ayngaran · YouTube', video:'kqspEXeh3Qc'},
+    {id:'chinna', name:'சின்ன துரை', title:'Chinna Durai', service:'Rajshri Tamil · YouTube', video:'D16FGMFsUkA'},
+    {id:'aayiram', name:'ஆயிரம் ஜென்மங்கள்', title:'Aayiram Jenmangal', service:'Rajshri Tamil · YouTube', video:'0iKMAmVD6Gc'},
+    {id:'mahaan', name:'மகான்', title:'Mahaan', service:'Prime Video', url:'https://www.primevideo.com/detail/0RS62LESB81SLTBRZPZQET0HFC?tr=in'},
+    {id:'yashoda', name:'யசோதா', title:'Yashoda', service:'MX Player · Prime Video', url:'https://www.primevideo.com/detail/0FGA4QLEQXREJ3OE4AW6WREN41?tr=in'},
+    {id:'run', name:'ரன் (2004)', title:'Run', service:'ZEE5 · தமிழ் audio', url:'https://www.zee5.com/global/movies/details/run/0-0-2455'},
+    {id:'alumbu', name:'அலும்புநாட்டீஸ்', title:'Alumbunaties', service:'Nakkalites · YouTube · Episode 1', video:'kuoXXzMQ_W8', episode:true}
+  ];
+  const storageKey = 'd4-digup-play-watchlist';
+  function node(tag, label, className) {
+    const item = document.createElement(tag);
+    if (label) item.textContent = label;
+    if (className) item.className = className;
+    return item;
+  }
+  function button(label, action, className) {
+    const item = node('button', label, className);
+    item.type = 'button';
+    item.addEventListener('click', action);
+    return item;
+  }
+  function link(label, url) {
+    const item = node('a', label, 'd4-play-button');
+    item.href = url;
+    item.target = '_blank';
+    item.rel = 'noopener noreferrer';
+    return item;
+  }
+  function readWatchlist() {
+    try {
+      const data = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      return new Set(Array.isArray(data) ? data : []);
+    } catch {
+      return new Set();
+    }
+  }
+  window.openDigupPlay = function () {
+    showSheet('D4 Play', '<section class="d4-play" id="d4-play-screen"></section>');
+    const root = document.getElementById('d4-play-screen');
+    const overlay = document.getElementById('overlay');
+    const watchlist = readWatchlist();
+    let filter = 'all';
+    let currentPlayButton;
+    const player = node('div', '', 'd4-play-player');
+    player.hidden = true;
+    const search = node('input', '', 'd4-play-search');
+    search.type = 'search';
+    search.placeholder = 'படம் அல்லது series தேடு';
+    search.setAttribute('aria-label', search.placeholder);
+    const filters = node('div', '', 'd4-play-filters');
+    filters.setAttribute('role', 'group');
+    filters.setAttribute('aria-label', 'D4 Play filters');
+    const cards = node('div', '', 'd4-play-cards');
+    const empty = node('p', 'இந்தத் தேர்வில் எதுவும் இல்லை.', 'd4-play-muted');
+    const notice = node('p', 'வீடியோ பார்க்க இணையம் தேவை. சில படங்களில் விளம்பரங்கள் வரலாம்.', 'd4-play-muted');
+    const status = node('p', '', 'd4-play-muted');
+    status.setAttribute('role', 'status');
+    function stopPlayback(restoreFocus) {
+      player.replaceChildren();
+      player.hidden = true;
+      if (restoreFocus && currentPlayButton?.isConnected) currentPlayButton.focus();
+      currentPlayButton = undefined;
+    }
+    function play(title, trigger) {
+      currentPlayButton = trigger;
+      const frame = node('iframe');
+      frame.title = title.title;
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      frame.setAttribute('allowfullscreen', '');
+      frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation');
+      frame.src = 'https://www.youtube.com/embed/' + title.video + '?autoplay=1&playsinline=1';
+      const dismiss = button('Close player', () => stopPlayback(true), 'd4-play-button');
+      const bar = node('div', '', 'd4-play-player-head');
+      bar.append(node('strong', title.name), dismiss);
+      player.replaceChildren(bar, frame, link('YouTube-ல் திற ↗', 'https://www.youtube.com/watch?v=' + title.video));
+      player.hidden = false;
+      player.scrollIntoView({block:'nearest'});
+      dismiss.focus({preventScroll:true});
+    }
+    const options = [['all','All'],['movies','Movies'],['series','Series'],['saved','My List']];
+    const controls = options.map(([key, label]) => {
+      const item = button(label, () => {
+        filter = key;
+        render();
+      }, 'd4-play-button');
+      filters.append(item);
+      return [key, item];
+    });
+    function card(title) {
+      const item = node('article', '', 'd4-play-card');
+      item.append(node('h3', title.name), node('p', title.service, 'd4-play-muted'));
+      const actions = node('div', '', 'd4-play-actions');
+      const launch = title.video
+        ? button('▶ Play', () => play(title, launch), 'd4-play-button d4-play-primary')
+        : link('Open OTT ↗', title.url);
+      const save = button('', () => {
+        if (watchlist.has(title.id)) watchlist.delete(title.id);
+        else watchlist.add(title.id);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify([...watchlist]));
+          status.textContent = '';
+        } catch {
+          status.textContent = 'My List இந்த session-க்கு மட்டும் சேமிக்கப்பட்டது.';
+        }
+        if (filter === 'saved') {
+          render();
+          controls.find(([key]) => key === 'saved')[1].focus();
+        } else updateSaveButton();
+      }, 'd4-play-button');
+      function updateSaveButton() {
+        const selected = watchlist.has(title.id);
+        save.textContent = selected ? '✓ Saved' : '+ My List';
+        save.setAttribute('aria-pressed', String(selected));
+        save.setAttribute('aria-label', 'My List: ' + title.title);
+      }
+      updateSaveButton();
+      actions.append(launch, save);
+      item.append(actions);
+      return item;
+    }
+    function render() {
+      const term = search.value.trim().toLowerCase();
+      const visible = catalog.filter(title =>
+        (filter === 'all' || filter === 'movies' && !title.episode ||
+         filter === 'series' && title.episode || filter === 'saved' && watchlist.has(title.id)) &&
+        (title.name.includes(term) || title.title.toLowerCase().includes(term))
+      );
+      for (const [key, control] of controls) control.setAttribute('aria-pressed', String(key === filter));
+      cards.replaceChildren(...visible.map(card));
+      empty.hidden = visible.length > 0;
+    }
+    search.addEventListener('input', render);
+    root.append(player, search, filters, cards, empty, notice, status);
+    render();
+    const observer = new MutationObserver(() => {
+      if (overlay.classList.contains('open') && root.isConnected) return;
+      stopPlayback(false);
+      observer.disconnect();
+    });
+    observer.observe(overlay, {attributes:true, attributeFilter:['class']});
+    observer.observe(root.closest('#sheet'), {childList:true});
+  };
+})();
+</script></body></html>
 
 
 
