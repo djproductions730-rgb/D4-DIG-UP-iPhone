@@ -1343,6 +1343,16 @@ body.d4-modal-open:has(#overlay.open #d4-play-screen){touch-action:auto}
 .d4-player-tools label{display:flex;align-items:center;gap:5px}
 .d4-player-tools label input{width:72px;accent-color:#ff3c61}
 .d4-player-footer p:empty{display:none}
+
+body:has(>.d4-play-video:not([hidden])) #nav{visibility:hidden!important}
+body>.d4-play-video:not([hidden]){box-sizing:border-box;position:fixed;inset:0;z-index:2147483647;width:100%;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;overflow:auto;background:#080406;color:#fff;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));touch-action:auto}
+body>.d4-play-video .d4-play-video-head{justify-content:flex-start}
+body>.d4-play-video .d4-player-stage video{height:100%;width:100%;min-height:0;object-fit:contain;margin:0;background:#000}
+body>.d4-play-video .d4-play-button{min-height:44px;background:#411522;color:#fff;border-color:#864357}
+body>.d4-play-video .d4-player-center button{border-radius:999px}
+body>.d4-play-video .d4-player-center .d4-play-primary{background:#b71534;min-height:52px}
+body>.d4-play-video .d4-player-footer{margin:0}
+body>.d4-play-video .d4-play-muted{color:#ffd5df;margin:5px 0 0}
 </style><script>
 (() => {
   const mediaOrigin = "https://d4-play-admin.djproductions730.chatgpt.site";
@@ -1407,7 +1417,10 @@ body.d4-modal-open:has(#overlay.open #d4-play-screen){touch-action:auto}
         activeVideo.removeAttribute('src');
         activeVideo.load();
       }
+      if (document.fullscreenElement === player) void document.exitFullscreen().catch(() => {});
       activeVideo = undefined;
+      if (root.isConnected) root.prepend(player);
+      else player.remove();
       player.replaceChildren();
       player.hidden = true;
       if (restore && returnToPlay?.isConnected) returnToPlay.focus();
@@ -1456,7 +1469,7 @@ body.d4-modal-open:has(#overlay.open #d4-play-screen){touch-action:auto}
         timeline.max = ready ? video.duration : 0;
         timeline.value = video.currentTime;
         time.textContent = format(video.currentTime) + ' / ' + format(video.duration);
-        playPause.textContent = video.paused ? '▶ Play' : 'Ⅱ Pause';
+        playPause.textContent = !ready && !video.paused ? 'Loading…' : video.paused ? '▶ Play' : 'Ⅱ Pause';
       }
       function toggle() {
         if (!video.paused) { video.pause(); return; }
@@ -1466,6 +1479,7 @@ body.d4-modal-open:has(#overlay.open #d4-play-screen){touch-action:auto}
       }
       for (const event of ['loadedmetadata','durationchange','timeupdate','play','pause','ended']) video.addEventListener(event, sync);
       video.addEventListener('playing', () => { problem.textContent = ''; });
+      video.addEventListener('waiting', () => { if (!video.error) problem.textContent = 'வீடியோ ஏற்றப்படுகிறது…'; });
       timeline.addEventListener('input', () => seek(Number(timeline.value)));
       const speed = node('select', '', 'd4-play-button');
       speed.setAttribute('aria-label', 'Playback speed');
@@ -1517,9 +1531,11 @@ body.d4-modal-open:has(#overlay.open #d4-play-screen){touch-action:auto}
       const footer = node('div', '', 'd4-player-footer');
       footer.append(timeline, tools, problem);
       player.replaceChildren(bar, stage, footer);
+      document.body.append(player);
       player.hidden = false;
       activeVideo = video;
-      video.src = title.video;
+      video.src = title.video + '?v=2';
+      problem.textContent = 'வீடியோ ஏற்றப்படுகிறது…';
       close.focus({preventScroll:true});
       sync();
       toggle();
