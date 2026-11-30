@@ -1275,9 +1275,11 @@ setupPairUI({mode:'digup',stores:[
 #d4-play-screen{width:min(100%,760px);margin:0 auto;padding:14px;background:none}
 .d4-play-feature .d4-play-card{min-height:clamp(195px,34vh,320px);align-content:end;padding:16px;background:linear-gradient(0deg,#111d2b,#334d6e);background-size:cover;background-position:center}
 .d4-play-feature h3{font-size:clamp(24px,6vw,39px)}
+.d4-play-poster{display:block;width:auto;max-width:100%;height:clamp(132px,30vh,245px);object-fit:contain;border-radius:9px;justify-self:start;margin-bottom:4px}
 </style><script>
 (() => {
   const catalog = [
+    {"id":"scene","name":"Scene","title":"Scene சீன்","service":"தமிழ் · 2026","poster":"https://assets-in.bmscdn.com/iedb/movies/images/mobile/thumbnail/xlarge/scene-et00516631-1793771165.jpg","posterFallback":"https://resizing.flixster.com/m-U6PVrJ7gnZzqvgH05CtclC-x8%3D/68x102/v2/https%3A//resizing.flixster.com/MEPXUiXqFLh5obTcU4bAs0N8s4Y%3D/ems.cHJkLWVtcy1hc3NldHMvbW92aWVzLzM5ODc2MTdjLTljZTctNDA0Yy1hMTM5LTEwODk0ODE1ODZhNS5qcGc%3D","url":"https://play.onestream.today/stream/page/103876"},
     {id:'mahaan', name:'மகான்', title:'Mahaan', service:'Prime Video', url:'https://www.primevideo.com/detail/0RS62LESB81SLTBRZPZQET0HFC?tr=in'},
     {id:'yashoda', name:'யசோதா', title:'Yashoda', service:'MX Player · Prime Video', url:'https://www.primevideo.com/detail/0FGA4QLEQXREJ3OE4AW6WREN41?tr=in'},
     {id:'run', name:'ரன் (2004)', title:'Run', service:'ZEE5 · தமிழ் audio', url:'https://www.zee5.com/global/movies/details/run/0-0-2455'},
@@ -1344,9 +1346,16 @@ setupPairUI({mode:'digup',stores:[
     });
     function card(title) {
       const item = node('article', '', 'd4-play-card');
+      if (title.poster) {
+        const poster = node('img', '', 'd4-play-poster');
+        poster.alt = title.name + ' movie poster';
+        poster.src = title.poster;
+        poster.addEventListener('error', () => { poster.src = title.posterFallback; }, {once:true});
+        item.append(poster);
+      }
       item.append(node('h3', title.name), node('p', title.service, 'd4-play-muted'));
       const actions = node('div', '', 'd4-play-actions');
-      const launch = link('Open OTT ↗', title.url);
+      const launch = link(title.id === 'scene' ? '▶ Play ↗' : 'Open OTT ↗', title.url);
       launch.classList.add('d4-play-primary');
       const save = button('', () => {
         if (watchlist.has(title.id)) watchlist.delete(title.id);
