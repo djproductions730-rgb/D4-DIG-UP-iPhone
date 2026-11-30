@@ -1313,6 +1313,18 @@ setupPairUI({mode:'digup',stores:[
 #d4-play-screen .d4-play-primary,#d4-play-screen .d4-play-button[aria-pressed=true]{background:linear-gradient(150deg,#ff91a0,#ff566b 55%,#ed3d58);color:#23060d;box-shadow:inset 0 1px 0 #ffe4e2b0,0 3px 12px #21030e80}
 #d4-play-screen :focus-visible,.d4-play-shortcut:focus-visible{outline-color:#ff9cab}
 
+
+#d4-play-screen{padding-bottom:8px;background:radial-gradient(ellipse at top right,#64152275,transparent 45%)}
+#sheet:has(#d4-play-screen) .d4-play-search-toggle{margin-left:auto;min-width:44px;min-height:44px;font-size:24px;background:#451322;color:white}
+#d4-play-screen .d4-play-feature .d4-play-card{min-height:clamp(310px,53vh,550px);border-radius:48px 25px 70px 23px;padding:22px 20px 28px;border-color:#ed728a;box-shadow:inset 0 0 22px #ff657f55,0 12px 30px #200009;background:radial-gradient(ellipse at top right,#9d2036,#220811 70%)}
+#d4-play-screen .d4-play-feature .d4-play-poster{object-fit:cover;object-position:center 28%}
+#d4-play-screen .d4-play-feature .d4-play-card:after{background:linear-gradient(0deg,#16050cf7 3%,#16050cc9 26%,#16050c12 67%),linear-gradient(135deg,#e5486a55,transparent 35%,transparent 68%,#fc326660)}
+#d4-play-screen .d4-play-feature .d4-play-actions{gap:10px;margin-top:8px}
+#d4-play-screen .d4-play-feature .d4-play-actions .d4-play-button{min-height:44px;min-width:96px}
+#d4-play-screen .d4-play-primary{background:linear-gradient(#d92342,#9c1029);color:#fff;border-color:#ee637e}
+#d4-play-screen .d4-play-bottom{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px;margin-top:8px;border:1px solid #ac5469;border-radius:26px;background:#33101bea;backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 #ffb4c775,0 7px 25px #050004b0}
+#d4-play-screen .d4-play-bottom .d4-play-button{min-height:44px;padding:5px;background:transparent;border-color:transparent}
+#d4-play-screen .d4-play-bottom .d4-play-button[aria-pressed=true]{background:#9e1c37;color:#fff;border-color:#ef6982}
 </style><script>
 (() => {
   const mediaOrigin = "https://d4-play-admin.djproductions730.chatgpt.site";
@@ -1358,7 +1370,7 @@ setupPairUI({mode:'digup',stores:[
     const player = node('section', '', 'd4-play-video');
     player.hidden = true;
     player.setAttribute('aria-label','Movie player');
-    let filter = 'all';
+    let filter = 'home';
     const search = node('input', '', 'd4-play-search');
     search.type = 'search';
     search.placeholder = 'படத்தைத் தேடு';
@@ -1409,7 +1421,7 @@ setupPairUI({mode:'digup',stores:[
       close.focus({preventScroll:true});
       void video.play().catch(() => {});
     }
-    const options = [['all','Movies'],['saved','My List']];
+    const options = [['home','⌂ Home'],['movies','▣ Movies'],['saved','＋ My List']];
     const controls = options.map(([key, label]) => {
       const item = button(label, () => {
         filter = key;
@@ -1466,7 +1478,7 @@ setupPairUI({mode:'digup',stores:[
         (title.name.includes(term) || title.title.toLowerCase().includes(term))
       );
       for (const [key, control] of controls) control.setAttribute('aria-pressed', String(key === filter));
-      const featured = filter === 'all' && !term ? movies[0] : null;
+      const featured = filter === 'home' && !term ? movies[0] : null;
       feature.hidden = !featured;
       feature.replaceChildren(...(featured ? [card(featured, true)] : []));
       cards.replaceChildren(...visible.filter(title => title !== featured).map(title => card(title)));
@@ -1478,7 +1490,24 @@ setupPairUI({mode:'digup',stores:[
     }
     search.addEventListener('input', render);
     const rowHeading = node('h3', 'Published movies', 'd4-play-row-title');
-    root.append(player, uploadStatus, feature, search, filters, rowHeading, cards, empty, notice, status);
+    const scroller = root.closest('.sheet-scroll');
+    const searchToggle = button('⌕', () => {
+      search.hidden = !search.hidden;
+      searchToggle.setAttribute('aria-expanded', String(!search.hidden));
+      if (search.hidden) {
+        search.value = '';
+        render();
+      } else search.focus();
+    }, 'd4-play-button d4-play-search-toggle');
+    search.id = 'd4-play-search';
+    search.hidden = true;
+    searchToggle.setAttribute('aria-label', 'Search movies');
+    searchToggle.setAttribute('aria-controls', search.id);
+    searchToggle.setAttribute('aria-expanded', 'false');
+    sheet.querySelector('.sheet-head').append(searchToggle);
+    filters.classList.add('d4-play-bottom');
+    for (const [, control] of controls) control.addEventListener('click', () => scroller.scrollTo({top:0}));
+    root.append(uploadStatus, player, search, feature, rowHeading, cards, empty, notice, status, filters);
     render();
     back.focus({preventScroll:true});
     const observer = new MutationObserver(() => {
