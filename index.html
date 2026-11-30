@@ -1281,11 +1281,6 @@ setupPairUI({mode:'digup',stores:[
 .d4-play-poster{display:block;width:auto;max-width:100%;height:clamp(132px,30vh,245px);object-fit:contain;border-radius:9px;justify-self:start;margin-bottom:4px}
 </style><script>
 (() => {
-  const catalog = [
-    {id:'mahaan', name:'மகான்', title:'Mahaan', service:'Prime Video', url:'https://www.primevideo.com/detail/0RS62LESB81SLTBRZPZQET0HFC?tr=in'},
-    {id:'yashoda', name:'யசோதா', title:'Yashoda', service:'MX Player · Prime Video', url:'https://www.primevideo.com/detail/0FGA4QLEQXREJ3OE4AW6WREN41?tr=in'},
-    {id:'run', name:'ரன் (2004)', title:'Run', service:'ZEE5 · தமிழ் audio', url:'https://www.zee5.com/global/movies/details/run/0-0-2455'},
-  ];
   const mediaOrigin = "https://d4-play-admin.djproductions730.chatgpt.site";
   const storageKey = 'd4-digup-play-watchlist';
   function node(tag, label, className) {
@@ -1298,13 +1293,6 @@ setupPairUI({mode:'digup',stores:[
     const item = node('button', label, className);
     item.type = 'button';
     item.addEventListener('click', action);
-    return item;
-  }
-  function link(label, url) {
-    const item = node('a', label, 'd4-play-button');
-    item.href = url;
-    item.target = '_blank';
-    item.rel = 'noopener noreferrer';
     return item;
   }
   function readWatchlist() {
@@ -1326,6 +1314,7 @@ setupPairUI({mode:'digup',stores:[
     const feature = node('div', '', 'd4-play-feature');
     const watchlist = readWatchlist();
     let uploaded = [];
+    let catalogState = 'loading';
     let activeVideo;
     let returnToPlay;
     const loading = new AbortController();
@@ -1405,9 +1394,7 @@ setupPairUI({mode:'digup',stores:[
       }
       item.append(node('h3', title.name), node('p', title.service, 'd4-play-muted'));
       const actions = node('div', '', 'd4-play-actions');
-      const launch = title.video
-        ? button('▶ Play', () => play(title, launch), 'd4-play-button')
-        : link('Open OTT ↗', title.url);
+      const launch = button('▶ Play', () => play(title, launch), 'd4-play-button');
       launch.classList.add('d4-play-primary');
       const save = button('', () => {
         if (watchlist.has(title.id)) watchlist.delete(title.id);
@@ -1436,7 +1423,7 @@ setupPairUI({mode:'digup',stores:[
     }
     function render() {
       const term = search.value.trim().toLowerCase();
-      const movies = [...uploaded, ...catalog];
+      const movies = uploaded;
       const visible = movies.filter(title =>
         (filter !== 'saved' || watchlist.has(title.id)) &&
         (title.name.includes(term) || title.title.toLowerCase().includes(term))
@@ -1447,6 +1434,9 @@ setupPairUI({mode:'digup',stores:[
       feature.replaceChildren(...(featured ? [card(featured)] : []));
       cards.replaceChildren(...visible.filter(title => title !== featured).map(title => card(title)));
       empty.hidden = visible.length > 0;
+      empty.textContent = catalogState === 'loading' ? 'படங்கள் ஏற்றப்படுகின்றன…'
+        : catalogState === 'error' ? 'படங்களை இப்போது load செய்ய முடியவில்லை.'
+        : !uploaded.length ? 'இன்னும் படங்கள் publish செய்யப்படவில்லை.' : 'இந்தத் தேர்வில் எதுவும் இல்லை.';
     }
     search.addEventListener('input', render);
     root.append(player, feature, search, filters, cards, empty, notice, status);
@@ -1467,7 +1457,8 @@ setupPairUI({mode:'digup',stores:[
       if (!response.ok) throw new Error('Catalog unavailable');
       return response.json();
     }).then(data => {
-      if (loading.signal.aborted || !Array.isArray(data.movies)) return;
+      if (loading.signal.aborted) return;
+      if (!Array.isArray(data.movies)) throw new Error('Invalid catalog');
       uploaded = data.movies.flatMap(movie => {
         if (!movie || typeof movie.id !== 'string' ||
             !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(movie.id) ||
@@ -1475,9 +1466,12 @@ setupPairUI({mode:'digup',stores:[
         const media = mediaOrigin + '/media/' + movie.id;
         return [{id:movie.id,name:movie.title,title:movie.title,service:'D4 Play',poster:media+'/poster',video:media+'/video'}];
       });
-      if (uploaded.length) render();
+      catalogState = 'ready';
+      render();
     }).catch(() => {
-      if (!loading.signal.aborted) status.textContent = 'புதிதாக upload செய்த படங்களை இப்போது load செய்ய முடியவில்லை.';
+      if (loading.signal.aborted) return;
+      catalogState = 'error';
+      render();
     });
   };
 })();
