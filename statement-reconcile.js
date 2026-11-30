@@ -13,11 +13,18 @@
  const rowId = row => 'statement-' + row.bank.toLowerCase() + '-' + row.date + '-' + row.ref;
 
  function readStatement(bytes) {
-  const text = new TextDecoder('latin1').decode(bytes);
-  const marker = text.match(/\n%D4-RECONCILE-1 ([A-Za-z0-9+/=]+)\r?\nstartxref\s+\d+\s+%%EOF\s*$/);
-  if (!text.startsWith('%PDF-') || !marker) throw Error('Choose a D4 DIG UP correction PDF that contains verified reconciliation data.');
-  const doc = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(Uint8Array.from(atob(marker[1]), c => c.charCodeAt(0))));
-  if (doc.version !== 1 || ![doc.from,doc.to,doc.asOf].every(validDate) || doc.from > doc.to || doc.to > doc.asOf ||
+  const text = new TextDecoder().decode(bytes);
+  let doc;
+  if (text.startsWith('%PDF-')) {
+   const marker = text.match(/\n%D4-RECONCILE-1 ([A-Za-z0-9+/=]+)\r?\n/);
+   if (!marker) throw Error('The PDF is missing its import data. Choose the D4 correction JSON file.');
+   doc = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(Uint8Array.from(atob(marker[1]), c => c.charCodeAt(0))));
+  } else {
+   const file = JSON.parse(text);
+   if (file?.format !== 'd4-statement-correction') throw Error('Choose a D4 statement correction file.');
+   doc = file.statement;
+  }
+  if (doc?.version !== 1 || ![doc.from,doc.to,doc.asOf].every(validDate) || doc.from > doc.to || doc.to > doc.asOf ||
       !banks.every(bank => validCents(doc.closing?.[bank]) && validCents(doc.opening?.[bank])) ||
       !Array.isArray(doc.rows) || !doc.rows.length || doc.rows.length > 2000 ||
       !Array.isArray(doc.aliases) || doc.aliases.length > 2000) throw Error('Invalid reconciliation data.');
@@ -30,7 +37,7 @@
      !validCents(row.toBefore) || !validCents(row.toAfter) || row.toAfter - row.toBefore !== row.cents : row.to !== undefined));
   if (invalid || new Set(doc.rows.map(rowId)).size !== doc.rows.length || doc.aliases.some(row =>
    !validRow(row) || row.date <= doc.to || row.date > doc.asOf || row.type === 'Transfer' ||
-   typeof row.category !== 'string' || row.category.length > 80)) throw Error('Invalid transaction details in this PDF.');
+   typeof row.category !== 'string' || row.category.length > 80)) throw Error('Invalid transaction details in this file.');
   return doc;
  }
 
@@ -122,15 +129,17 @@
   return;
  }
  window.openStatementReconciliation = function () {
-  showSheet('Reconcile Statement PDF',
-   '<p>Upload a D4 correction PDF to preview transaction and balance updates on this device.</p>' +
-   '<input type="file" id="statement-reconcile-file" accept=".pdf,application/pdf">' +
+  showSheet('Statement Auto-Correction',
+   '<p>Choose a D4 correction file. The app saves a backup and applies the correction automatically.</p>' +
+   '<input type="file" id="statement-reconcile-file" accept=".json,.pdf,application/json,application/pdf" style="max-width:100%">' +
    '<p role="status" id="statement-reconcile-status"></p><div id="statement-reconcile-preview"></div>' +
-   (localStorage.getItem(backupKey) ? '<button type="button" class="button ghost" id="statement-reconcile-backup">Download pre-correction backup</button>' : ''));
+   '<button type="button" class="button ghost" id="statement-reconcile-backup"' +
+   (localStorage.getItem(backupKey) ? '' : ' hidden') + '>Download pre-correction backup</button>');
   const input = document.getElementById('statement-reconcile-file');
   const output = document.getElementById('statement-reconcile-preview');
   const status = document.getElementById('statement-reconcile-status');
-  document.getElementById('statement-reconcile-backup')?.addEventListener('click', () => {
+  const backup = document.getElementById('statement-reconcile-backup');
+  backup.addEventListener('click', () => {
    const url = URL.createObjectURL(new Blob([localStorage.getItem(backupKey)], {type:'application/json'}));
    const link = document.createElement('a');
    link.href = url;
@@ -144,32 +153,29 @@
    const file = input.files?.[0];
    if (!file) return;
    try {
-    if (file.size > 10e6) throw Error('The PDF must be smaller than 10 MB.');
+    if (file.size > 10e6) throw Error('The file must be smaller than 10 MB.');
     const doc = readStatement(new Uint8Array(await file.arrayBuffer()));
     if (input.files?.[0] !== file || !input.isConnected) return;
-    const stored = localStorage.getItem(KEY);
     const original = JSON.stringify(data);
     const {next,totals,replaced,updated,outside} = reconcile(original,doc);
-    output.innerHTML = '<p><b>' + tidy(doc.from) + ' to ' + tidy(doc.to) +
-     '</b></p><p>' + updated + ' matched, ' + (doc.rows.length-updated) + ' to add, ' +
-     (replaced-updated) + ' to remove or replace. ' + outside + ' misplaced rows found after the trip.</p>' +
-     '<p>Statement opening · HDFC ' + fmt(doc.opening.HDFC/100) + ' · Axis ' + fmt(doc.opening.Axis/100) + '</p>' +
-     '<p>After correction · HDFC ' + fmt(totals.HDFC) + ' · Axis ' + fmt(totals.Axis) + '<br><b>Total ' +
-     fmt(totals.HDFC+totals.Axis) + '</b></p>' +
-     '<button class="button" type="button">Apply correction</button>';
-    output.querySelector('button').addEventListener('click', () => {
-     try {
-      if (JSON.stringify(data) !== original || localStorage.getItem(KEY) !== stored) throw Error('Records changed. Reopen the upload and preview again.');
-      if (JSON.stringify(next) === original) { status.textContent = 'This correction is already applied.'; return; }
-      localStorage.setItem(backupKey,JSON.stringify({...JSON.parse(original),format:'d4webv15',version:3}));
-      localStorage.setItem(KEY,JSON.stringify(next));
-      data = next;
-      render();
-      closeSheet();
-      alert('Statement correction applied. HDFC and Axis total ' + fmt(totals.HDFC+totals.Axis) + '.');
-     } catch (error) { status.textContent = error.message; }
-    });
+    const updatedData = JSON.stringify(next);
+    if (updatedData === original) {
+     status.textContent = 'This correction is already applied.';
+     return;
+    }
+    localStorage.setItem(backupKey, JSON.stringify({...JSON.parse(original),format:'d4webv15',version:3}));
+    localStorage.setItem(KEY, updatedData);
+    data = next;
+    render();
+    backup.hidden = false;
+    status.textContent = 'Statement correction applied.';
+    output.innerHTML = '<p><b>' + tidy(doc.from) + ' to ' + tidy(doc.to) + '</b></p><p>' +
+     updated + ' matched, ' + (doc.rows.length-updated) + ' added, ' + (replaced-updated) +
+     ' removed or replaced. ' + outside + ' misplaced rows found after the trip.</p>' +
+     '<p>HDFC ' + fmt(totals.HDFC) + ' · Axis ' + fmt(totals.Axis) + '<br><b>Total ' +
+     fmt(totals.HDFC+totals.Axis) + '</b></p>';
    } catch (error) { status.textContent = error.message; }
+   finally { if (input.files?.[0] === file) input.value = ''; }
   });
  };
 })();
