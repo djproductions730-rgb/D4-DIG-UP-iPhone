@@ -1329,6 +1329,20 @@ body.d4-modal-open:has(#overlay.open #d4-play-screen){touch-action:auto}
 #d4-play-screen .d4-play-bottom{position:sticky;bottom:0;z-index:2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:7px;margin-top:8px;border:1px solid #ac5469;border-radius:26px;background:#33101bea;backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 #ffb4c775,0 7px 25px #050004b0}
 #d4-play-screen .d4-play-bottom .d4-play-button{min-height:44px;padding:5px;background:transparent;border-color:transparent}
 #d4-play-screen .d4-play-bottom .d4-play-button[aria-pressed=true]{background:#9e1c37;color:#fff;border-color:#ef6982}
+
+#d4-play-screen .d4-play-video{position:fixed;inset:0;z-index:10;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px;background:#080406;border:0;border-radius:0;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto;backdrop-filter:none}
+#d4-play-screen .d4-play-video-head{justify-content:flex-start;gap:12px}
+.d4-player-stage{position:relative;display:grid;min-height:0;place-items:center}
+#d4-play-screen .d4-player-stage video{width:100%;height:100%;max-height:none;object-fit:contain;margin:0;background:black}
+.d4-player-center{position:absolute;display:flex;gap:clamp(8px,4vw,32px);align-items:center}
+#d4-play-screen .d4-player-center button{min-height:48px;border-radius:999px;background:#4f1424ee;color:white}
+#d4-play-screen .d4-player-center .d4-play-primary{min-height:56px;background:#b71534}
+.d4-player-footer{padding:8px;border:1px solid #793246;border-radius:15px;background:#290c18ed}
+.d4-player-footer>input{width:100%;accent-color:#ff3c61}
+.d4-player-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#fff;font-size:13px}
+.d4-player-tools label{display:flex;align-items:center;gap:5px}
+.d4-player-tools label input{width:72px;accent-color:#ff3c61}
+.d4-player-footer p:empty{display:none}
 </style><script>
 (() => {
   const mediaOrigin = "https://d4-play-admin.djproductions730.chatgpt.site";
@@ -1403,27 +1417,112 @@ body.d4-modal-open:has(#overlay.open #d4-play-screen){touch-action:auto}
       closePlayer(false);
       returnToPlay = control;
       const video = node('video');
-      video.controls = true;
       video.playsInline = true;
       video.preload = 'metadata';
-      video.crossOrigin = 'anonymous';
       video.poster = title.poster;
-      video.src = title.video;
       video.setAttribute('aria-label', title.name);
       const bar = node('div', '', 'd4-play-video-head');
-      const close = button('Close player', () => closePlayer(true), 'd4-play-button');
-      bar.append(node('strong', title.name), close);
-      const problem = node('p','', 'd4-play-muted');
-      problem.setAttribute('role','status');
-      video.addEventListener('error', () => {
-        problem.textContent = 'வீடியோ திறக்கவில்லை. இணைப்பையும் video format-ஐயும் சரிபார்க்கவும்.';
+      const close = button('‹ Back', () => closePlayer(true), 'd4-play-button');
+      bar.append(close, node('strong', title.name));
+      const problem = node('p', '', 'd4-play-muted');
+      problem.setAttribute('role', 'status');
+      const actions = node('div', '', 'd4-player-center');
+      const tools = node('div', '', 'd4-player-tools');
+      const timeline = node('input');
+      timeline.type = 'range';
+      timeline.min = 0;
+      timeline.max = 0;
+      timeline.step = 'any';
+      timeline.disabled = true;
+      timeline.setAttribute('aria-label', 'Seek');
+      const time = node('span', '00:00 / --:--');
+      const playPause = button('▶ Play', toggle, 'd4-play-button d4-play-primary');
+      const back = button('↶ 10 min', () => seek(video.currentTime - 600), 'd4-play-button');
+      const forward = button('10 min ↷', () => seek(video.currentTime + 600), 'd4-play-button');
+      actions.append(back, playPause, forward);
+      function seek(seconds) {
+        if (Number.isFinite(video.duration)) video.currentTime = Math.min(video.duration, Math.max(0, seconds));
+      }
+      function format(seconds) {
+        if (!Number.isFinite(seconds)) return '--:--';
+        const whole = Math.floor(seconds);
+        const parts = [Math.floor(whole / 60) % 60, whole % 60];
+        if (whole >= 3600) parts.unshift(Math.floor(whole / 3600));
+        return parts.map(part => String(part).padStart(2, '0')).join(':');
+      }
+      function sync() {
+        const ready = Number.isFinite(video.duration);
+        timeline.disabled = back.disabled = forward.disabled = !ready;
+        timeline.max = ready ? video.duration : 0;
+        timeline.value = video.currentTime;
+        time.textContent = format(video.currentTime) + ' / ' + format(video.duration);
+        playPause.textContent = video.paused ? '▶ Play' : 'Ⅱ Pause';
+      }
+      function toggle() {
+        if (!video.paused) { video.pause(); return; }
+        void video.play().catch(error => {
+          if (error.name !== 'AbortError' && !video.error) problem.textContent = 'Play அழுத்தி மீண்டும் முயற்சிக்கவும்.';
+        });
+      }
+      for (const event of ['loadedmetadata','durationchange','timeupdate','play','pause','ended']) video.addEventListener(event, sync);
+      video.addEventListener('playing', () => { problem.textContent = ''; });
+      timeline.addEventListener('input', () => seek(Number(timeline.value)));
+      const speed = node('select', '', 'd4-play-button');
+      speed.setAttribute('aria-label', 'Playback speed');
+      for (const rate of [0.5,0.75,1,1.25,1.5,2]) {
+        const option = node('option', rate + '× Speed');
+        option.value = rate;
+        option.selected = rate === 1;
+        speed.append(option);
+      }
+      speed.addEventListener('change', () => { video.playbackRate = Number(speed.value); });
+      const volume = node('input');
+      volume.type = 'range';
+      volume.min = 0;
+      volume.max = 1;
+      volume.step = 0.05;
+      volume.value = video.volume;
+      volume.setAttribute('aria-label', 'Volume');
+      const volumeLabel = node('label', 'Volume');
+      volumeLabel.append(volume);
+      volume.addEventListener('input', () => {
+        const desired = Number(volume.value);
+        video.volume = desired;
+        video.muted = desired === 0;
+        if (Math.abs(video.volume - desired) > 0.01) {
+          volume.value = video.volume;
+          problem.textContent = 'Volume மாற்ற iPhone-ன் volume buttons பயன்படுத்துங்க.';
+        }
       });
-      player.replaceChildren(bar, video, problem);
+      const expand = button('⛶ Full screen', async () => {
+        try {
+          if (document.fullscreenElement === player) await document.exitFullscreen();
+          else if (player.requestFullscreen && document.fullscreenEnabled) await player.requestFullscreen();
+          else if (video.webkitEnterFullscreen && video.readyState > 0) video.webkitEnterFullscreen();
+          else problem.textContent = 'Player ஏற்கெனவே முழு app screen-ல் திறந்திருக்கிறது.';
+        } catch {
+          if (video.webkitEnterFullscreen && video.readyState > 0) {
+            try { video.webkitEnterFullscreen(); return; } catch {}
+          }
+          problem.textContent = 'Player ஏற்கெனவே முழு app screen-ல் திறந்திருக்கிறது.';
+        }
+      }, 'd4-play-button');
+      tools.append(time, speed, volumeLabel, expand);
+      video.addEventListener('error', () => {
+        const errors = {2:'வீடியோ download ஆகவில்லை. இணைய இணைப்பைச் சரிபார்க்கவும்.',3:'இந்த வீடியோவை decode செய்ய முடியவில்லை. H.264 / AAC MP4 பயன்படுத்தவும்.',4:'வீடியோ source அல்லது format-ஐ இந்த browser இயக்க முடியவில்லை.'};
+        problem.textContent = errors[video.error?.code] || 'வீடியோ திறக்கவில்லை.';
+      });
+      const stage = node('div', '', 'd4-player-stage');
+      stage.append(video, actions);
+      const footer = node('div', '', 'd4-player-footer');
+      footer.append(timeline, tools, problem);
+      player.replaceChildren(bar, stage, footer);
       player.hidden = false;
       activeVideo = video;
-      player.scrollIntoView({block:'nearest'});
+      video.src = title.video;
       close.focus({preventScroll:true});
-      void video.play().catch(() => {});
+      sync();
+      toggle();
     }
     const options = [['home','⌂ Home'],['movies','▣ Movies'],['saved','＋ My List']];
     const controls = options.map(([key, label]) => {
