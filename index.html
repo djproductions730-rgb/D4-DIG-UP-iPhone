@@ -204,22 +204,27 @@ body.d4-modal-open{position:fixed;width:100%;overflow:hidden;touch-action:none}
 /* During the intro, show one large D4 emblem only; hide the live app header
    behind the splash to prevent two DIG UP logos appearing at once. */
 html.d4-launch .app,html.d4-launch #nav{visibility:hidden}
-html.d4-launch #d4-intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at center,#33235a,#100e1d 72%);animation:d4-exit 3.8s both}
+html.d4-launch #d4-intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(ellipse at center,#33235a,#100e1d 72%);animation:d4-exit 5.05s both}
 #d4-intro svg{width:min(60vw,260px);height:auto;filter:drop-shadow(0 16px 34px #100923)}
-.d4-launch #d4-intro .vault-wheel{transform-origin:256px 246px;animation:d4-lock .65s cubic-bezier(.2,.85,.3,1) both}
-.d4-launch #d4-intro .bolt{animation:d4-bolt .22s .48s ease-out both}
-.d4-launch #d4-intro .vault-door{animation:d4-vault-out .46s .8s ease-in both;transform-origin:256px 246px}
-.d4-launch #d4-intro .savings-columns{animation:d4-clear .45s 2.36s both}
-.d4-launch #d4-intro .coin-column{transform-box:fill-box;transform-origin:center bottom;animation:d4-grow .67s var(--delay) cubic-bezier(.18,.8,.24,1) both}
-.d4-launch #d4-intro .coin-seams{animation:d4-clear .35s 1.8s both}
-.d4-launch #d4-intro .trend{stroke-dasharray:1;animation:d4-trace .62s 1.75s both}
-.d4-launch #d4-intro .trend-wrap{transform-origin:256px 332px;animation:d4-flatten .54s 2.42s ease-in-out both}
-.d4-launch #d4-intro .launch-d4,.d4-launch #d4-intro .launch-name{animation:d4-reveal .48s 2.57s ease-out both}
-.d4-launch #d4-intro .launch-name{animation-delay:2.72s}
-.d4-launch #d4-intro .launch-rule{animation:d4-reveal .25s 2.91s both}
-#d4-intro .launch-camera{opacity:0;transform-box:fill-box;transform-origin:center}
-.d4-launch #d4-intro .launch-camera{animation:d4-camera .72s 1.86s ease-in-out both}
-@keyframes d4-camera{0%{opacity:0;transform:scale(.75) translateY(10px)}25%,72%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.82) translateY(-8px)}}
+.d4-launch #d4-intro .vault-wheel{transform-origin:256px 246px;animation:d4-lock .65s calc(1.25s + 0s) cubic-bezier(.2,.85,.3,1) both}
+.d4-launch #d4-intro .bolt{animation:d4-bolt .22s calc(1.25s + .48s) ease-out both}
+.d4-launch #d4-intro .vault-door{animation:d4-vault-out .46s calc(1.25s + .8s) ease-in both;transform-origin:256px 246px}
+.d4-launch #d4-intro .savings-columns{animation:d4-clear .45s calc(1.25s + 2.36s) both}
+.d4-launch #d4-intro .coin-column{transform-box:fill-box;transform-origin:center bottom;animation:d4-grow .67s calc(1.25s + var(--delay)) cubic-bezier(.18,.8,.24,1) both}
+.d4-launch #d4-intro .coin-seams{animation:d4-clear .35s calc(1.25s + 1.8s) both}
+.d4-launch #d4-intro .trend{stroke-dasharray:1;animation:d4-trace .62s calc(1.25s + 1.75s) both}
+.d4-launch #d4-intro .trend-wrap{transform-origin:256px 332px;animation:d4-flatten .54s calc(1.25s + 2.42s) ease-in-out both}
+.d4-launch #d4-intro .launch-d4,.d4-launch #d4-intro .launch-name{animation:d4-reveal .48s calc(1.25s + 2.57s) ease-out both}
+.d4-launch #d4-intro .launch-name{animation-delay:3.97s}
+.d4-launch #d4-intro .launch-rule{animation:d4-reveal .25s calc(1.25s + 2.91s) both}
+#d4-intro > *{grid-area:1/1}
+.d4-launch #d4-intro > svg{animation:d4-vault-enter .18s 1.25s ease-out both}
+.d4-camera-tile{display:grid;place-items:center;width:min(42vw,174px);aspect-ratio:1.25;border:1px solid #ff93a4;border-radius:24%;background:linear-gradient(145deg,#ff4e68,#b20e36 78%);box-shadow:0 12px 48px #ff285f66,inset 0 1px 5px #ffbdca;animation:d4-camera-tile 1.25s ease-in-out both}
+.d4-camera-glyph{position:relative;width:37%;height:35%;margin-right:12%;border-radius:17%;background:#fff;animation:d4-camera-glyph .32s .14s ease-out both}
+.d4-camera-glyph::after{content:"";position:absolute;top:6%;left:96%;width:45%;height:88%;background:#fff;clip-path:polygon(0 30%,100% 0,100% 100%,0 70%)}
+@keyframes d4-camera-tile{0%{opacity:0;transform:scale(.62)}26%{opacity:1;transform:scale(1.06)}40%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.23)}}
+@keyframes d4-camera-glyph{from{opacity:0;transform:translateX(-14%) scale(.7)}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes d4-vault-enter{from{opacity:0}to{opacity:1}}
 @keyframes d4-lock{from{transform:rotate(-95deg)}to{transform:rotate(0)}}
 @keyframes d4-bolt{from{transform:translateX(-22px)}to{transform:translateX(0)}}
 @keyframes d4-vault-out{to{transform:scale(.78);opacity:0}}
@@ -232,11 +237,11 @@ html.d4-launch #d4-intro{position:fixed;inset:0;z-index:9999;display:grid;place-
 @media(prefers-reduced-motion:reduce){html.d4-launch #d4-intro{display:none}}
 </style><script>
 (function(){
- const key='d4-intro-seen-v2';
+ const key='d4-intro-seen-v3';
  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  try{if(sessionStorage.getItem(key))return;sessionStorage.setItem(key,'1')}catch(_){}
  document.documentElement.classList.add('d4-launch');
- window.setTimeout(()=>document.documentElement.classList.remove('d4-launch'),3850);
+ window.setTimeout(()=>document.documentElement.classList.remove('d4-launch'),5100);
 })();
 </script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&amp;display=swap" media="print" onload="this.media='all'"><style>.pxwallet{background:#f7f6fc;color:#28243a;padding:18px;border-radius:20px;font:15px system-ui}.pxwallet .pxhero{background:linear-gradient(120deg,#302675,#6250ba);color:white;padding:20px;border-radius:16px}.pxwallet h2{margin:6px 0 0;font:700 32px system-ui;color:inherit}.pxwallet small{letter-spacing:.08em}.pxstats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}.pxstats div{background:#ffffff;color:#494457;border-radius:14px;padding:13px}.pxstats b{color:#167147;display:block;font:700 24px system-ui;overflow-wrap:anywhere}.pxperiod{margin:10px 0}.pxperiod>div{display:flex;align-items:center;justify-content:space-between;gap:5px}.pxperiod>div:first-child button{flex:1}.pxperiod button{min-height:44px}.pxperiod button[aria-pressed=true]{background:#503ea1;color:white}.pxperiod button:disabled{opacity:.45}.pxperiod>div+div{margin-top:6px}.px-week button{min-width:0;flex:1;padding:4px 0!important}.px-week small{display:block}.px-office{display:flex;gap:4px}.px-office button{flex:1;min-height:44px;padding:6px}.px-office button[aria-pressed=true]{background:#503ea1;color:white}.px-podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end;margin:14px 0}.px-place{display:grid;grid-row:1;justify-items:center;text-align:center;overflow-wrap:anywhere;min-width:0}.px-place:first-child{grid-column:2}.px-place:nth-child(2){grid-column:1}.px-place:nth-child(3){grid-column:3}.px-place strong{width:100%;display:grid;place-items:center;height:40px;border-radius:8px 8px 0 0;background:#ddd7f1}.px-place:first-child strong{height:64px;background:#5947a1;color:white}.px-place:nth-child(2) strong{height:52px}.pxactions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pxactions button{min-width:0;min-height:44px}.pxwallet button{background:white;border:1px solid #bdb5da;color:#45368b;border-radius:12px;padding:11px;font-weight:650}.pxrow{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #dedbe7;padding:12px 0;gap:10px}.pxrow span{overflow-wrap:anywhere}.pxrow b{white-space:nowrap}.pxwallet .pxout{color:#b42336}.px-merchant-logo{width:38px;height:32px;object-fit:contain;vertical-align:middle;margin-inline-end:6px;background:#fff;border-radius:7px;padding:3px;box-sizing:border-box}.pxwallet .px-available{display:block;font-size:26px;margin-top:2px}.px-home-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.px-home-balances button{background:transparent;color:inherit;text-align:left;border:0;border-left:1px solid #ffffff66;padding:0 0 0 12px;font:inherit}.px-home-balances strong{display:block;font-size:clamp(17px,4.5vw,27px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;margin:5px 0}.px-home-balances span{font-size:12px}.pxwallet .pxin{color:#167147}.px-history>summary{font-size:18px;font-weight:800;padding:14px 0;cursor:pointer}.pxwallet,body:has(.pxwallet) #sheet{--px-font:"Nunito",ui-rounded,"Avenir Next","Trebuchet MS",sans-serif;font-family:var(--px-font)}.pxwallet :is(h2,h3,button,input,select,summary,b,strong),body:has(.pxwallet) #sheet :is(h2,button,input,select,textarea){font-family:var(--px-font)}.pxwallet h2,.pxwallet h3{font-weight:800;letter-spacing:-.025em}.pxwallet :is(b,strong,input){font-variant-numeric:tabular-nums}</style><link rel="stylesheet" href="./navigation-ui.css?v=full-neon-20261109"><link rel="stylesheet" href="./pluxee-dashboard.css?v=neon-wallet-20261109"><meta name="d4-app-revision" content="1"><meta name="d4-app-build" content="development"><link rel="stylesheet" href="./app-update.css?v=update-manager-1"><style>
 #overlay.open:has(#txform){top:var(--tx-top,0px)!important;bottom:auto!important;height:var(--tx-height,100dvh)!important;z-index:10000!important}
@@ -304,7 +309,7 @@ body.d4-modal-open:has(#txform) #nav{visibility:hidden}
 .tx-upi-icons button[aria-pressed=true]{border-color:#a764ff;box-shadow:0 0 0 1px #a764ff}
 #upi-settings-list{display:grid;gap:4px;max-height:42dvh;overflow:auto;margin:8px 0}
 #upi-settings-list label{display:flex;align-items:center;gap:9px;min-height:42px;padding:4px}
-</style><script src="./upi-apps.js"></script><link rel="stylesheet" href="./goa-journal-premium.css?v=42"><link rel="stylesheet" href="./goa-journal-screen.css?v=44"></head><body><div id="d4-intro" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+</style><script src="./upi-apps.js"></script><link rel="stylesheet" href="./goa-journal-premium.css?v=42"><link rel="stylesheet" href="./goa-journal-screen.css?v=44"></head><body><div id="d4-intro" aria-hidden="true"><div class="d4-camera-tile"><span class="d4-camera-glyph"></span></div><svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
 <defs>
 <linearGradient id="launch-gold" x2="1" y2=".5"><stop stop-color="#d59838"/><stop offset=".45" stop-color="#ffe4a5"/><stop offset="1" stop-color="#eeb855"/></linearGradient>
 <linearGradient id="launch-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#141338"/><stop offset=".55" stop-color="#4d2395"/><stop offset="1" stop-color="#202884"/></linearGradient>
@@ -321,11 +326,6 @@ body.d4-modal-open:has(#txform) #nav{visibility:hidden}
 <circle cx="256" cy="246" r="71" fill="#201a37" stroke="#bfa4eb" stroke-width="10"/>
 <g class="vault-wheel" stroke="url(#launch-ink)" stroke-width="11"><path d="M256 194v52l45 26m-45-26-45 26"/><circle cx="256" cy="246" r="14" fill="#ffd684" stroke="none"/></g></g>
 <g class="savings-columns"><g class="coin-column" style="--delay:0.91s"><rect x="105" y="272" width="58" height="72" rx="10" fill="url(#launch-gold)"/><g class="coin-seams" stroke="#aa681e" stroke-width="3"><path d="M107 331h54"/><path d="M107 318h54"/><path d="M107 305h54"/><path d="M107 292h54"/></g></g><g class="coin-column" style="--delay:1.04s"><rect x="185" y="232" width="58" height="112" rx="10" fill="url(#launch-gold)"/><g class="coin-seams" stroke="#aa681e" stroke-width="3"><path d="M187 331h54"/><path d="M187 318h54"/><path d="M187 305h54"/><path d="M187 292h54"/><path d="M187 279h54"/><path d="M187 266h54"/><path d="M187 253h54"/><path d="M187 240h54"/></g></g><g class="coin-column" style="--delay:1.17s"><rect x="265" y="182" width="58" height="162" rx="10" fill="url(#launch-gold)"/><g class="coin-seams" stroke="#aa681e" stroke-width="3"><path d="M267 331h54"/><path d="M267 318h54"/><path d="M267 305h54"/><path d="M267 292h54"/><path d="M267 279h54"/><path d="M267 266h54"/><path d="M267 253h54"/><path d="M267 240h54"/><path d="M267 227h54"/><path d="M267 214h54"/><path d="M267 201h54"/></g></g><g class="coin-column" style="--delay:1.3s"><rect x="345" y="126" width="58" height="218" rx="10" fill="url(#launch-gold)"/><g class="coin-seams" stroke="#aa681e" stroke-width="3"><path d="M347 331h54"/><path d="M347 318h54"/><path d="M347 305h54"/><path d="M347 292h54"/><path d="M347 279h54"/><path d="M347 266h54"/><path d="M347 253h54"/><path d="M347 240h54"/><path d="M347 227h54"/><path d="M347 214h54"/><path d="M347 201h54"/><path d="M347 188h54"/><path d="M347 175h54"/><path d="M347 162h54"/><path d="M347 149h54"/><path d="M347 136h54"/></g></g></g><g class="trend-wrap"><path class="trend" d="M96 302 L161 249 L202 257 L259 196 L293 207 L416 94" pathLength="1" fill="none" stroke="#8fffe6" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g><text class="launch-d4" x="256" y="287" font-family="Arial,Helvetica,sans-serif" font-size="215" font-weight="900" text-anchor="middle" fill="url(#launch-ink)" letter-spacing="-14">D4</text>
-<g class="launch-camera" fill="#ff648d" stroke="#ffd8e6" stroke-width="4" stroke-linejoin="round">
-  <path d="M280 133l37-20v57l-37-20z"/>
-  <rect x="195" y="108" width="94" height="67" rx="17"/>
-  <circle cx="217" cy="128" r="6" fill="#fff" stroke="none"/>
-</g>
 <rect class="launch-rule" x="93" y="329" width="326" height="7" rx="3.5" fill="#ac85ff"/>
 <text class="launch-name" x="256" y="407" font-family="Arial,Helvetica,sans-serif" font-size="68" font-weight="800" text-anchor="middle" letter-spacing="4" fill="#fff">DIG UP</text>
 </svg></div><div class="app"><header><div><div class="brand"><span>D4</span> DIG UP <small style="font-size:10px;color:#8e86bb">v15</small></div><div class="subtitle">Your personal finance buddy · iPhone & Android Web</div></div><div class="buddy" aria-hidden="true">🧑‍💼</div></header><main id="view"><section id="d4-startup-help" class="card" style="padding:20px;margin:18px 0;border-radius:18px;background:#fff;color:#1b2b43;box-shadow:0 6px 22px #23345a12">
