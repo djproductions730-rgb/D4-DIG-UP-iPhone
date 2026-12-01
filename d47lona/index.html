@@ -728,7 +728,17 @@ body[data-d47-section="home"] .main>.stack{gap:14px}
 body[data-d47-section="home"] .hero{min-height:0!important;padding:16px!important;display:block!important}
 body[data-d47-section="home"] .hero-art{width:76px!important;height:76px!important;max-height:76px!important;object-fit:contain!important;float:left!important;margin:0 14px 4px 0!important}
 body[data-d47-section="home"] .hero-top{min-height:80px!important;align-items:center!important}
-body[data-d47-section="home"] .hero-money{font-size:clamp(25px,6vw,37px)!important;line-height:1.2!important;letter-spacing:-.04em!important;overflow-wrap:anywhere}
+body[data-d47-section="home"] .hero-top > div{flex:1;min-width:0;container-type:inline-size}
+body[data-d47-section="home"] .hero-top > .privacy{flex:none}
+body[data-d47-section="home"] .hero-money{
+  font-size:clamp(18px,6vw,37px)!important;
+  font-size:clamp(14px,min(6vw,14cqi),37px)!important;
+  line-height:1.2!important;
+  letter-spacing:-.04em!important;
+  max-width:100%;
+  white-space:nowrap;
+  overflow-x:auto;
+}
 body[data-d47-section="home"] .hero .eyebrow{font-size:11px!important;letter-spacing:.06em!important}
 body[data-d47-section="home"] .hero-bottom{clear:both!important;margin-top:6px!important}
 body[data-d47-section="home"] .hero-bottom .sub{display:none!important}
