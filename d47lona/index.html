@@ -1254,7 +1254,7 @@ function applyIphonePdfSchedule(){
 }
 
 
-function amountFor(loan,n){return Number(loan.schedule?.[n-1]?.emi ?? loan.emi)}
+function amountFor(loan,n){return Number(loan.emiOverrides?.[n] ?? loan.schedule?.[n-1]?.emi ?? loan.emi)}
 
 /* HDFC official repayment schedule, 22 Nov 2026, agreement 172144641.
    User confirmed their existing Home Loan is this personal-loan product.
@@ -1749,8 +1749,21 @@ async function saveLinkedLoanEdit(form, values, id) {
  }
 }
 
+function parseEmiOverrides(input, tenure){
+ const overrides={};
+ for(const line of String(input||'').split(/\r?\n/)){
+  if(!line.trim())continue;
+  const match=line.trim().match(/^(\d+)\s*=\s*(\d+(?:\.\d{1,2})?)$/);
+  const cycle=Number(match?.[1]),amount=Number(match?.[2]);
+  if(!match||cycle<1||cycle>tenure||Object.hasOwn(overrides,cycle)||
+     amount<=0||!Number.isSafeInteger(Math.round(amount*100)))
+   throw Error('Enter one amount per cycle, like 1=3500. Use cycles within the loan tenure.');
+  overrides[cycle]=amount;
+ }
+ return overrides;
+}
 function addForm(l=null){let title=l?'Edit loan':'Add new loan';let banks=(l?.digupLinked?'<option value="">No preferred bank</option>':'')+state.banks.map(b=>`<option value="${b.id}" ${l?.bankId===b.id?'selected':''}>${safe(b.name)}${b.reserved?' (reserved)':''}</option>`).join('');return `<div class="modal-shade" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-label="${title}"><div class="modal-title"><h2>${title}</h2><button class="icon-btn" data-action="close-modal" aria-label="Close">${ico('close')}</button></div><form data-form="loan"><input type="hidden" name="id" value="${safe(l?.id||'')}"/><div class="field"><label for="loan-name">Loan name *</label><input id="loan-name" name="name" maxlength="60" required placeholder="e.g., Home Loan" value="${safe(l?.name||'')}" /></div><div class="fields"><div class="field"><label for="loan-kind">Loan category</label><select id="loan-kind" name="kind">${[['personal','Personal Loan'],['home','Home Loan'],['gadget','Phone / Gadget'],['vehicle','Vehicle Loan'],['education','Education Loan'],['other','Other']].map(([v,s])=>`<option value="${v}" ${l?.kind===v?'selected':''}>${s}</option>`).join('')}</select></div><div class="field"><label for="loan-bank">EMI bank</label><select id="loan-bank" name="bankId">${banks}</select></div></div>
- <div class="field"><label for="loan-lender">Lender / provider</label><input id="loan-lender" name="lender" placeholder="e.g., HDFC Bank" maxlength="80" value="${safe(l?.lender||'')}" /></div><div class="fields"><div class="field"><label for="loan-principal">Loan principal (₹) (optional)</label><input id="loan-principal" type="number" min="0" step="0.01" name="principal" placeholder="Original sanctioned amount" value="${l?.principal??''}" /></div><div class="field"><label for="loan-credited">Amount credited (₹)</label><input id="loan-credited" type="number" min="0" step="0.01" name="credited" placeholder="After fees, optional" value="${l?.credited??''}" /></div><div class="field"><label for="loan-emi">EMI per month (₹) *</label><input id="loan-emi" type="number" min="1" step="0.01" required name="emi" value="${l?.emi??''}" /></div><div class="field"><label for="loan-tenure">Number of EMIs *</label><input id="loan-tenure" type="number" min="1" max="480" step="1" required name="tenure" value="${l?.tenure??''}" /></div><div class="field span-all"><label for="loan-start">First EMI due date (can set later)</label><input id="loan-start" type="date" name="firstDue" value="${safe(l?.firstDue||'')}" /></div></div><div class="notice" style="margin:16px 0">${ico('info')} No loan is added automatically. Actual loan terms should match your lender's agreement.</div><button class="button full" type="submit">${ico('check')} ${l?'Save changes':'Add loan'}</button></form></div></div>`}
+ <div class="field"><label for="loan-lender">Lender / provider</label><input id="loan-lender" name="lender" placeholder="e.g., HDFC Bank" maxlength="80" value="${safe(l?.lender||'')}" /></div><div class="fields"><div class="field"><label for="loan-principal">Loan principal (₹) (optional)</label><input id="loan-principal" type="number" min="0" step="0.01" name="principal" placeholder="Original sanctioned amount" value="${l?.principal??''}" /></div><div class="field"><label for="loan-credited">Amount credited (₹)</label><input id="loan-credited" type="number" min="0" step="0.01" name="credited" placeholder="After fees, optional" value="${l?.credited??''}" /></div><div class="field"><label for="loan-emi">EMI per month (₹) *</label><input id="loan-emi" type="number" min="1" step="0.01" required name="emi" value="${l?.emi??''}" /></div><div class="field"><label for="loan-tenure">Number of EMIs *</label><input id="loan-tenure" type="number" min="1" max="480" step="1" required name="tenure" value="${l?.tenure??''}" /></div><div class="field span-all"><label for="loan-start">First EMI due date (can set later)</label><input id="loan-start" type="date" name="firstDue" value="${safe(l?.firstDue||'')}" /></div></div>${l?.digupLinked?'':`<details ${Object.keys(l?.emiOverrides||{}).length?'open':''} style="margin-top:16px"><summary>Different EMI amounts by cycle</summary><div class="field"><label for="loan-emi-overrides">Cycle number = EMI amount (₹)</label><textarea id="loan-emi-overrides" name="emiOverrides" rows="3" placeholder="1=3500">${safe(Object.entries(l?.emiOverrides||{}).map(([cycle,amount])=>cycle+'='+amount).join('\n'))}</textarea><small>One cycle per line. Other cycles use the regular schedule.</small></div></details>`}<div class="notice" style="margin:16px 0">${ico('info')} No loan is added automatically. Actual loan terms should match your lender's agreement.</div><button class="button full" type="submit">${ico('check')} ${l?'Save changes':'Add loan'}</button></form></div></div>`}
 function quickMoneyForm(type){
  return '<div class="modal-shade"><div class="modal" role="dialog" aria-modal="true"><div class="modal-title"><h2>Add '+(type==='income'?'Income':'Expense')+'</h2><button class="icon-btn" data-action="close-modal">×</button></div><form data-form="quick-money"><input type="hidden" name="type" value="'+type+'"><div class="field"><label>Description</label><input name="label" required maxlength="80" placeholder="What was it for?"></div><div class="field"><label>Amount (₹)</label><input name="amount" type="number" min="0.01" step="0.01" required></div><div class="field"><label>Date</label><input name="date" type="date" required value="'+today()+'"></div><div class="field"><label>Bank / payment source</label><select name="bankId"><option value="">Unassigned / Cash</option>'+state.banks.map(b=>'<option value="'+safe(b.id)+'">'+safe(b.name)+'</option>').join('')+'</select></div><div class="notice">Saved in Lona activity only. This does not deduct/add DIG UP bank balances.</div><button class="button full" type="submit">Save '+type+'</button></form></div></div>';
 }
@@ -1975,12 +1988,16 @@ function handleSubmit(e){let form=e.target.closest('form[data-form]');if(!form)r
 }
  if(form.dataset.form==='loan'){
  let principal=obj.principal!==''?Number(obj.principal):null,credited=obj.credited!==''?Number(obj.credited):null,emi=Number(obj.emi),tenure=Number(obj.tenure);if(!obj.name.trim()||!(emi>0)||!Number.isInteger(tenure)||tenure<1||tenure>480)return notify('Please check name, EMI and duration');
- const old=state.loans.find(x=>x.id===obj.id);if(obj.id&&!old)return notify('This loan is no longer available.');if(old&&old.paid.length&&((old.firstDue||'')!==(obj.firstDue||'')||old.tenure!==tenure||old.emi!==emi)){if(!confirm('Changing schedule details can make past payment dates or amounts inconsistent. Continue?'))return}
+ const old=state.loans.find(x=>x.id===obj.id);if(obj.id&&!old)return notify('This loan is no longer available.');let emiOverrides;
+ try{emiOverrides=parseEmiOverrides(obj.emiOverrides,tenure)}catch(error){return notify(error.message)}
+ if(old?.paid?.some(p=>p.cycle>tenure))return notify('Tenure must include all recorded payments.');
+ const changedPaidAmount=old?.paid?.some(p=>emiOverrides[p.cycle]!==old.emiOverrides?.[p.cycle]);
+ if(old&&old.paid.length&&(changedPaidAmount||(old.firstDue||'')!==(obj.firstDue||'')||old.tenure!==tenure||old.emi!==emi)){if(!confirm('Changing schedule details can make past payment dates or amounts inconsistent. Continue?'))return}
  if(old?.digupLinked){
   void saveLinkedLoanEdit(form,{name:obj.name.trim(),lender:obj.lender.trim(),kind:obj.kind,bankId:obj.bankId,principal,credited,emi,tenure,firstDue:obj.firstDue||''},old.id);
   return;
  }
- const newLoan={id:old?.id||`loan-${Date.now()}`,name:obj.name.trim().slice(0,60),kind:obj.kind,bankId:obj.bankId,lender:obj.lender.trim(),principal,credited,emi,tenure,firstDue:obj.firstDue||'',source:old?.source||'Manually entered',schedule:old?.schedule||undefined,paid:old?.paid||[]};
+ const newLoan={id:old?.id||`loan-${Date.now()}`,name:obj.name.trim().slice(0,60),kind:obj.kind,bankId:obj.bankId,lender:obj.lender.trim(),principal,credited,emi,tenure,firstDue:obj.firstDue||'',source:old?.source||'Manually entered',schedule:old?.schedule?.slice(0,tenure),emiOverrides,paid:old?.paid||[]};
  if(old){state.loans=state.loans.map(x=>x.id===old.id?newLoan:x)}else state.loans.push(newLoan);save();modal=null;openLoan(newLoan.id);notify(old?'Loan details updated':'Loan added');return}
  if(form.dataset.form==='linked-payment'){
  const loan=state.loans.find(x=>x.id===obj.loanId&&x.digupLinked);
