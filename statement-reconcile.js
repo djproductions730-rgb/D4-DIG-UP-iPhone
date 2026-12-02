@@ -21,6 +21,7 @@
    doc = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(Uint8Array.from(atob(marker[1]), c => c.charCodeAt(0))));
   } else {
    const file = JSON.parse(text);
+   if (file?.format === 'd4-statement-correction-review') return readReview(file.statement);
    if (file?.format !== 'd4-statement-correction') throw Error('Choose a D4 statement correction file.');
    doc = file.statement;
   }
@@ -38,10 +39,117 @@
   if (invalid || new Set(doc.rows.map(rowId)).size !== doc.rows.length || doc.aliases.some(row =>
    !validRow(row) || row.date <= doc.to || row.date > doc.asOf || row.type === 'Transfer' ||
    typeof row.category !== 'string' || row.category.length > 80)) throw Error('Invalid transaction details in this file.');
-  return doc;
+  return {...doc, reviewImport:false};
+ }
+
+ function readReview(doc) {
+  const accounts = ['HDFC', 'Kotak Mahindra Bank'];
+  if (doc?.version !== 1 || !validDate(doc.fromDate) || !validDate(doc.toDate) ||
+      doc.fromDate > doc.toDate || doc.unit !== 'paise' ||
+      !validCents(doc.closing?.[accounts[1]]) || doc.closingAsOf !== doc.toDate ||
+      !Array.isArray(doc.rows) || !doc.rows.length || doc.rows.length > 2000 ||
+      !Array.isArray(doc.existingEntryMatches) || doc.existingEntryMatches.length > 2000) {
+   throw Error('Invalid Kotak correction data.');
+  }
+  const validMovement = row => row && accounts.includes(row.bank) && validDate(row.date) &&
+   validCents(row.cents) && row.cents > 0 && isMovement(row);
+  const validBalance = (before, after, delta) => validCents(before) && validCents(after) && after - before === delta;
+  const refs = new Set(doc.rows.map(row => row?.ref));
+  const invalid = doc.rows.some(row => !validMovement(row) || row.date < doc.fromDate || row.date > doc.toDate ||
+   typeof row.ref !== 'string' || !/^[a-z0-9-]{1,30}$/i.test(row.ref) ||
+   typeof row.note !== 'string' || row.note.length > 200 ||
+   (row.type === 'Transfer'
+    ? row.bank !== accounts[0] || row.to !== accounts[1] || !validBalance(row.toBefore, row.toAfter, row.cents)
+    : row.to !== undefined || (row.bank === accounts[1] &&
+      !validBalance(row.before, row.after, row.type === 'Income' ? row.cents : -row.cents))));
+  if (invalid || refs.size !== doc.rows.length || doc.existingEntryMatches.some(row =>
+   !validMovement(row) || row.type === 'Transfer' || row.date < doc.fromDate ||
+   typeof row.category !== 'string' || row.category.length > 80 || typeof row.reviewRequired !== 'boolean' ||
+   !Array.isArray(row.candidateRefs) || row.candidateRefs.some(ref => !refs.has(ref)) ||
+   (!row.reviewRequired && row.candidateRefs.length !== 1))) {
+   throw Error('Invalid Kotak transaction details.');
+  }
+  return {...doc, from:doc.fromDate, to:doc.toDate, reviewImport:true};
+ }
+
+ function reconcileReview(original, doc) {
+  const next = JSON.parse(original);
+  const kotak = 'Kotak Mahindra Bank';
+  const accountPatterns = new Map([['HDFC', /^hdfc(?: bank)?$/i], [kotak, /^kotak(?: mahindra)?(?: bank)?$/i]]);
+  const accounts = new Map([...accountPatterns].map(([name, pattern]) => {
+   const matches = next.banks.filter(account => pattern.test(String(account.name).trim()));
+   if (matches.length !== 1) throw Error('This correction needs one ' + name + ' account in DIG UP.');
+   return [name, matches[0]];
+  }));
+  const nameOf = (id, name) => [...accounts].find(([key, account]) => id
+   ? String(account.id) === String(id) : accountPatterns.get(key).test(String(name).trim()))?.[0];
+  const existing = next.entries.map(entry => ({
+   entry, bank:nameOf(entry.bankId, entry.bank || entry.fromBank),
+   to:entry.type === 'Transfer' ? nameOf(entry.toBankId, entry.toBank) : undefined,
+   date:dateOf(entry), cents:cents(entry.amount), type:entry.type,
+   category:String(entry.category || '').split(/\s+[-·+]\s+/)[0]
+  }));
+  const aliases = new Map();
+  const held = new Set();
+  let linked = 0;
+  for (const alias of doc.existingEntryMatches) {
+   const matches = existing.filter(item => signature(item) === signature(alias));
+   if (!matches.length) continue;
+   linked++;
+   if (alias.reviewRequired || matches.length !== 1) {
+    const related = alias.candidateRefs.length ? alias.candidateRefs :
+     doc.rows.filter(row => row.bank === alias.bank && row.type === alias.type && row.cents === alias.cents).map(row => row.ref);
+    related.forEach(ref => held.add(ref));
+   } else {
+    const [ref] = alias.candidateRefs;
+    aliases.set(ref, [...(aliases.get(ref) || []), matches[0]]);
+   }
+  }
+  const candidates = doc.rows.map(row => {
+   const match = existing.filter(item => item.entry.id === rowId(row) || matchKey(item) === matchKey(row));
+   return [...new Set([...match, ...(aliases.get(row.ref) || [])])];
+  });
+  const uses = new Map();
+  for (const matches of candidates) for (const item of matches) uses.set(item, (uses.get(item) || 0) + 1);
+  let updated = 0, added = 0, skipped = 0;
+  const replacements = new Map();
+  const inserts = [];
+  if (!linked && !candidates.some(matches => matches.length)) {
+   throw Error('No matching statement entries. Open the DIG UP profile for this statement before applying it.');
+  }
+  doc.rows.forEach((row, index) => {
+   const matches = candidates[index];
+   if (held.has(row.ref) || matches.length > 1 || (matches.length === 1 && uses.get(matches[0]) > 1)) {
+    skipped++;
+    return;
+   }
+   const old = matches[0]?.entry;
+   const account = accounts.get(row.bank);
+   const target = accounts.get(row.to);
+   const entry = {
+    ...old, id:old?.id || rowId(row), bankId:account.id, bank:account.name,
+    amount:row.cents / 100, type:row.type, date:row.date,
+    created:old && dateOf(old) === row.date ? old.created || row.date + 'T12:00:00' : row.date + 'T12:00:00',
+    note:old?.note || row.note, category:old?.category || (target ? 'Transfer' : 'Other')
+   };
+   if (row.before !== undefined) {
+    entry.balanceBefore = row.before / 100;
+    entry.balanceAfter = row.after / 100;
+   }
+   if (target) Object.assign(entry, {
+    fromBank:account.name, toBankId:target.id, toBank:target.name,
+    toBalanceBefore:row.toBefore / 100, toBalanceAfter:row.toAfter / 100
+   });
+   if (old) { replacements.set(old, entry); updated++; }
+   else { inserts.push(entry); added++; }
+  });
+  next.entries = [...next.entries.map(entry => replacements.get(entry) || entry), ...inserts]
+   .sort((a, b) => dateOf(a).localeCompare(dateOf(b)));
+  return {next, updated, added, skipped, statementClosing:doc.closing[kotak] / 100};
  }
 
  function reconcile(original, doc) {
+  if (doc.reviewImport) return reconcileReview(original, doc);
   const next = JSON.parse(original);
   const accounts = new Map();
   for (const bank of banks) {
@@ -170,7 +278,7 @@
     const doc = readStatement(new Uint8Array(await file.arrayBuffer()));
     if (input.files?.[0] !== file || !input.isConnected) return;
     const original = JSON.stringify(data);
-    const {next,totals,replaced,updated,outside} = reconcile(original,doc);
+    const {next,totals,replaced,updated,outside,added,skipped,statementClosing} = reconcile(original,doc);
     const updatedData = JSON.stringify(next);
     if (updatedData === original) {
      status.textContent = 'This correction is already applied.';
@@ -182,6 +290,12 @@
     render();
     backup.hidden = false;
     status.textContent = 'Statement correction applied.';
+    if (doc.reviewImport) {
+     output.textContent = updated + ' matched, ' + added + ' added, ' + skipped +
+      ' held for review. Kotak statement closing on ' + tidy(doc.to) + ': ' + fmt(statementClosing) +
+      '. Account balances were preserved.';
+     return;
+    }
     output.innerHTML = '<p><b>' + tidy(doc.from) + ' to ' + tidy(doc.to) + '</b></p><p>' +
      updated + ' matched, ' + (doc.rows.length-updated) + ' added, ' + (replaced-updated) +
      ' removed or replaced. ' + outside + ' misplaced rows found after the trip.</p>' +
