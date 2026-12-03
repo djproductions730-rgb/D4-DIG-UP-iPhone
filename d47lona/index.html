@@ -818,6 +818,18 @@ html[data-theme] body.d47-model-a .modal.d47-emi-sheet {
 .balance-bank-mark{display:block;box-sizing:border-box;width:24px;height:24px;flex:none;padding:3px;background:#fff;border-radius:6px}
 .balance-bank-row .bank-brand.bank-icon{width:24px;height:24px;min-width:24px;min-height:24px;flex:none}
 </style>
+<style>
+.d47-upcoming-trigger{text-align:left;color:inherit}
+body.d47-model-a .kpis .d47-upcoming-trigger .stat{white-space:nowrap;font-size:clamp(12px,4vw,25px)!important;letter-spacing:-.04em}
+body.d47-model-a .modal.d47-upcoming-sheet{display:flex;flex-direction:column;max-height:75dvh;overflow:hidden;gap:12px}
+.d47-upcoming-sheet .modal-title,.d47-upcoming-sheet .modal-summary,.d47-upcoming-sheet>.button{flex:none;margin:0}
+.d47-upcoming-sheet .modal-summary strong{display:block;font-size:1.5rem;margin-top:4px}
+.d47-upcoming-list{overflow-y:auto;overscroll-behavior:contain;min-height:0;padding-right:6px}
+.d47-upcoming-list h3{font-size:.9rem;margin:12px 0 6px}
+.d47-upcoming-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px;border:1px solid #8e71b780;border-radius:12px;margin-bottom:6px}
+.d47-upcoming-row span{overflow-wrap:anywhere}
+.d47-upcoming-row strong{white-space:nowrap}
+</style>
 </head>
 <body>
   <svg aria-hidden="true" class="svg-sprite" xmlns="http://www.w3.org/2000/svg">
@@ -1512,12 +1524,30 @@ function bankRow(b){
  +d47BankLogo(b)+'<span class="bank-name"><strong>'+safe(b.name)+'</strong><span class="small">'+safe(b.reserved?'Reserved · '+source:source)+'</span></span>'
  +'<span class="bank-amount">'+remainText(b.balance)+'</span><span class="bank-chevron" aria-hidden="true">›</span></button>'
 }
-function home(){const due=dueSoon();const salaryStats=salaryMonthlyStats(today().slice(0,7));const emi=totalUpcomingEmi();const nextDueDate=due[0]?.cycle.date||'';const nextDueMonth=nextDueDate?nextDueDate.slice(0,7):'';const linkedBankRows=currentDigupBankRows().filter(b=>!b.digupInactive&&!/pluxee/i.test(b.name||''));const totalBankBalance=linkedBankRows.reduce((total,b)=>total+(Number.isFinite(Number(b.balance))?Number(b.balance):0),0);const bankBreakdown=linkedBankRows.map(bank=>`<span class="balance-bank-row" aria-label="${safe(bank.name||'Bank')}: ${remainText(bank.balance)}">${d47BalanceBankLogo(bank)}<span>${remainText(bank.balance)}</span></span>`).join('');const manualBankRows=state.banks.filter(b=>!linkedBankRows.includes(b));return `${header('YOUR PERSONAL LOAN DASHBOARD','Everything in control.')}
+function upcomingEmis(){
+ const now=today();
+ const month=(dueSoon()[0]?.cycle.date||now).slice(0,7);
+ const rows=activeLoans().flatMap(loan=>cycles(loan).filter(c=>!c.paid&&c.date>=now&&c.date.slice(0,7)===month).map(c=>({name:loan.name,...c})));
+ rows.sort((a,b)=>a.date.localeCompare(b.date));
+ const total=rows.reduce((sum,row)=>sum+Math.round(row.amount*100),0)/100;
+ return {month,rows,total};
+}
+function upcomingEmiModal(){
+ const {month,rows,total}=upcomingEmis();
+ const dates=rows.map((row,i)=>`${rows[i-1]?.date===row.date?'':`<h3><time datetime="${safe(row.date)}">${fmtDate(row.date)}</time></h3>`}
+ <div class="d47-upcoming-row"><span>${safe(row.name)}</span><strong>${money(row.amount)}</strong></div>`).join('');
+ return `<div class="modal-shade"><div class="modal d47-upcoming-sheet" role="dialog" aria-modal="true" aria-labelledby="upcoming-title">
+ <div class="modal-title"><h2 id="upcoming-title">Upcoming EMIs</h2><button class="icon-btn" data-action="close-modal" aria-label="Close">${ico('close')}</button></div>
+ <div class="modal-summary">${monthName(month)} · Upcoming total <strong>${money(total)}</strong></div>
+ <div class="d47-upcoming-list" tabindex="0" aria-label="EMIs by due date">${dates||'<p>No upcoming EMIs this month.</p>'}</div>
+ <button class="button secondary full" data-action="upcoming-schedule">View full schedule</button></div></div>`;
+}
+function home(){const salaryStats=salaryMonthlyStats(today().slice(0,7));const {month:nextDueMonth,total:emi}=upcomingEmis();const linkedBankRows=currentDigupBankRows().filter(b=>!b.digupInactive&&!/pluxee/i.test(b.name||''));const totalBankBalance=linkedBankRows.reduce((total,b)=>total+(Number.isFinite(Number(b.balance))?Number(b.balance):0),0);const bankBreakdown=linkedBankRows.map(bank=>`<span class="balance-bank-row" aria-label="${safe(bank.name||'Bank')}: ${remainText(bank.balance)}">${d47BalanceBankLogo(bank)}<span>${remainText(bank.balance)}</span></span>`).join('');const manualBankRows=state.banks.filter(b=>!linkedBankRows.includes(b));return `${header('YOUR PERSONAL LOAN DASHBOARD','Everything in control.')}
  <div class="stack">
  <section class="glass hero"><img class="hero-art" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxODAgMTUwIj48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InciIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj48c3RvcCBzdG9wLWNvbG9yPSIjZThmZmZlIi8+PHN0b3Agb2Zmc2V0PSIuMjUiIHN0b3AtY29sb3I9IiM3Y2U2ZGIiLz48c3RvcCBvZmZzZXQ9Ii42NSIgc3RvcC1jb2xvcj0iIzAzN2Y4ZiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzAwM2E2MSIvPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGlkPSJmbGFwIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+PHN0b3Agc3RvcC1jb2xvcj0iI2MxZmZmMCIvPjxzdG9wIG9mZnNldD0iLjU4IiBzdG9wLWNvbG9yPSIjMWE5OThhIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMDA2YzcxIi8+PC9saW5lYXJHcmFkaWVudD48ZmlsdGVyIGlkPSJkcyIgeD0iLTQwJSIgeT0iLTQwJSIgd2lkdGg9IjE4MCUiIGhlaWdodD0iMTgwJSI+PGZlRHJvcFNoYWRvdyBkeD0iMSIgZHk9IjciIHN0ZERldmlhdGlvbj0iOCIgZmxvb2QtY29sb3I9IiMwMDZlNzMiIGZsb29kLW9wYWNpdHk9Ii40Ii8+PC9maWx0ZXI+PC9kZWZzPjxnIGZpbHRlcj0idXJsKCNkcykiPjxlbGxpcHNlIGN4PSI5MCIgY3k9IjEzNSIgcng9IjY4IiByeT0iOSIgZmlsbD0iIzExOGQ5YSIgb3BhY2l0eT0iLjIiLz48cGF0aCBkPSJNMzEgNDBxMC0xMiAxNS0xNmw5My02cTEyIDAgMTIgMTV2NzlxMCAxNC0xNCAxNEg0NXEtMTUgMC0xNS0xNHoiIGZpbGw9InVybCgjdykiIHN0cm9rZT0iIzllZmZlMyIgc3Ryb2tlLXdpZHRoPSIzIi8+PHBhdGggZD0iTTMyIDQ0aDExMXE5IDAgMTAgOHYzMEgzMnoiIGZpbGw9InVybCgjZmxhcCkiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLW9wYWNpdHk9Ii42Ii8+PHJlY3QgeD0iMTEyIiB5PSI2OSIgd2lkdGg9IjQ5IiBoZWlnaHQ9IjMxIiByeD0iMTMiIGZpbGw9InVybCgjZmxhcCkiIHN0cm9rZT0iI2M5ZmZmNCIgc3Ryb2tlLXdpZHRoPSIyIi8+PGNpcmNsZSBjeD0iMTM5IiBjeT0iODQiIHI9IjUiIGZpbGw9IiNlOWZmZmIiLz48cGF0aCBkPSJNNDQgMjhROTEgMTYgMTM5IDI2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIuNyIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L2c+PC9zdmc+Cg==" alt=""/><div class="hero-top"><div><p class="eyebrow">${linkedBankRows.length?"Total Bank Balance · "+linkedBankRows.length+" bank"+(linkedBankRows.length===1?"":"s"):"No bank linked yet"}</p><div class="hero-money">${linkedBankRows.length?remainText(totalBankBalance):"—"}</div></div><button class="privacy" data-action="privacy" title="Show / hide balances">${ico(state.hideMoney?'eyeoff':'eye')}</button></div>${linkedBankRows.length?`<div class="balance-bank-list">${bankBreakdown}</div>`:""}<div class="hero-bottom"><p class="sub">Balances are from linked DIG UP records on this browser, not from a bank API.</p><span class="sync-pill">${ico('shield')} D4 DIG UP · ${d4BrowserLinked()?'Same-browser linked':'Not connected'}</span></div></section>
  <div class="section-title d47-home-quick-heading"><h2>⚡ Quick Actions</h2></div><section class="d47-home-actions"><button type="button" data-action="add-loan">＋<span>Add Loan</span></button><button type="button" data-action="pay-next">₹<span>Pay EMI</span></button><button type="button" data-action="home-edit-loan">✎<span>Edit Loan</span></button><button type="button" data-action="home-calculator">▦<span>Calculator</span></button><button type="button" data-action="sync-now">⟳<span>Sync</span></button></section>
  <section class="kpis">
- <div class="glass kpi primary"><div class="icon-wrap">${ico('calendar')}</div><span class="tiny-title">Upcoming EMIs${nextDueMonth?' · '+monthName(nextDueMonth):''}</span><div class="stat">${money(emi)}</div></div>
+ <button type="button" class="glass kpi primary d47-upcoming-trigger" data-action="upcoming-emis" aria-haspopup="dialog"><span class="icon-wrap">${ico('calendar')}</span><span class="tiny-title">Upcoming EMIs · ${monthName(nextDueMonth)}</span><span class="stat">${money(emi)}</span></button>
  <div class="glass kpi"><div class="icon-wrap">${ico('wallet')}</div><span class="tiny-title">Salary · ${monthName(salaryStats.month)}</span><div class="stat">${salaryStats.salary===null?'Not added':money(salaryStats.salary)}</div></div>
  <div class="glass kpi"><div class="icon-wrap">${ico('chart')}</div><span class="tiny-title">After EMI</span><div class="stat">${salaryStats.after===null?'—':money(salaryStats.after)}</div></div></section>
  <div class="section-title"><h2>My active loans <span class="small">(${activeLoans().length})</span></h2><button class="text-btn" data-action="add-loan">${ico('add')} Add loan</button></div>
@@ -1862,7 +1892,11 @@ function markPayment(lid,n){
  }
  render();
 }
-function closeModal(){modal=null;render()}
+function closeModal(){
+ const restoreFocus=Boolean(document.querySelector('.d47-upcoming-sheet'));
+ modal=null;render();
+ if(restoreFocus)document.querySelector('.d47-upcoming-trigger')?.focus({preventScroll:true});
+}
 function exportJson(name,content,type='application/json'){const a=document.createElement('a'),blob=new Blob([content],{type}),url=URL.createObjectURL(blob);a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 function handleClick(e){let el=e.target.closest('button,[data-nav],[data-pay],[data-open-loan],[data-theme-choose],[data-bank-detail],[data-quick-delete]');if(!el)return;
  const navKey=el.dataset.nav;if(navKey){goto(navKey);return}
@@ -1901,6 +1935,11 @@ function handleClick(e){let el=e.target.closest('button,[data-nav],[data-pay],[d
  if(el.dataset.cyclePage!==undefined){cyclePage=Math.max(0,Number(el.dataset.cyclePage));render();return}
  if(el.dataset.homeEditId){const l=state.loans.find(x=>String(x.id)===String(el.dataset.homeEditId));if(l){detailId=l.id;modal=null;view='detail';render();document.querySelector('[data-action="edit-loan"]')?.click()}return}
  switch(el.dataset.action){
+ case 'upcoming-emis':modal=upcomingEmiModal();render();document.querySelector('.d47-upcoming-sheet .icon-btn')?.focus({preventScroll:true});break;
+ case 'upcoming-schedule':{
+  const [year,month]=upcomingEmis().month.split('-').map(Number);
+  calYear=year;calMonth=month-1;goto('schedule');break;
+ }
  case 'salary-manage':salarySelectedMonth=today().slice(0,7);goto('settings');setTimeout(()=>document.getElementById('salary-journal')?.scrollIntoView({behavior:'smooth',block:'start'}),80);break;
  case 'add-loan':modal=addForm();render();break;
  case 'home-edit-loan':modal=infoModal('Edit Loan',activeLoans().map(l=>'<button class="button secondary" style="display:block;width:100%;margin:8px 0;text-align:left" data-home-edit-id="'+safe(l.id)+'">'+safe(l.name)+' · '+safe(l.lender||'Loan')+'</button>').join('')||'<p>No active loans</p>');render();break;
