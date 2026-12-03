@@ -1527,19 +1527,19 @@ function bankRow(b){
 function upcomingEmis(){
  const now=today();
  const month=(dueSoon()[0]?.cycle.date||now).slice(0,7);
- const rows=activeLoans().flatMap(loan=>cycles(loan).filter(c=>!c.paid&&c.date>=now&&c.date.slice(0,7)===month).map(c=>({name:loan.name,...c})));
+ const rows=activeLoans().flatMap(loan=>cycles(loan).filter(c=>!c.paid&&c.date>=now).map(c=>({name:loan.name,...c})));
  rows.sort((a,b)=>a.date.localeCompare(b.date));
- const total=rows.reduce((sum,row)=>sum+Math.round(row.amount*100),0)/100;
+ const total=rows.filter(row=>row.date.slice(0,7)===month).reduce((sum,row)=>sum+Math.round(row.amount*100),0)/100;
  return {month,rows,total};
 }
 function upcomingEmiModal(){
  const {month,rows,total}=upcomingEmis();
- const dates=rows.map((row,i)=>`${rows[i-1]?.date===row.date?'':`<h3><time datetime="${safe(row.date)}">${fmtDate(row.date)}</time></h3>`}
+ const dates=rows.map((row,i)=>`${rows[i-1]?.date.slice(0,7)===row.date.slice(0,7)?'':`<h3>${monthName(row.date.slice(0,7))}</h3>`}${rows[i-1]?.date===row.date?'':`<div class="small" style="margin:10px 0 4px"><time datetime="${safe(row.date)}">${fmtDate(row.date)}</time></div>`}
  <div class="d47-upcoming-row"><span>${safe(row.name)}</span><strong>${money(row.amount)}</strong></div>`).join('');
  return `<div class="modal-shade"><div class="modal d47-upcoming-sheet" role="dialog" aria-modal="true" aria-labelledby="upcoming-title">
  <div class="modal-title"><h2 id="upcoming-title">Upcoming EMIs</h2><button class="icon-btn" data-action="close-modal" aria-label="Close">${ico('close')}</button></div>
  <div class="modal-summary">${monthName(month)} · Upcoming total <strong>${money(total)}</strong></div>
- <div class="d47-upcoming-list" tabindex="0" aria-label="EMIs by due date">${dates||'<p>No upcoming EMIs this month.</p>'}</div>
+ <div class="d47-upcoming-list" tabindex="0" aria-label="EMIs by due date">${dates||'<p>No upcoming EMIs.</p>'}</div>
  <button class="button secondary full" data-action="upcoming-schedule">View full schedule</button></div></div>`;
 }
 function home(){const salaryStats=salaryMonthlyStats(today().slice(0,7));const {month:nextDueMonth,total:emi}=upcomingEmis();const linkedBankRows=currentDigupBankRows().filter(b=>!b.digupInactive&&!/pluxee/i.test(b.name||''));const totalBankBalance=linkedBankRows.reduce((total,b)=>total+(Number.isFinite(Number(b.balance))?Number(b.balance):0),0);const bankBreakdown=linkedBankRows.map(bank=>`<span class="balance-bank-row" aria-label="${safe(bank.name||'Bank')}: ${remainText(bank.balance)}">${d47BalanceBankLogo(bank)}<span>${remainText(bank.balance)}</span></span>`).join('');const manualBankRows=state.banks.filter(b=>!linkedBankRows.includes(b));return `${header('YOUR PERSONAL LOAN DASHBOARD','Everything in control.')}
