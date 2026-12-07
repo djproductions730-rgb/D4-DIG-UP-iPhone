@@ -21,6 +21,7 @@
    doc = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(Uint8Array.from(atob(marker[1]), c => c.charCodeAt(0))));
   } else {
    const file = JSON.parse(text);
+   if (file?.format === 'd4-bank-statement-patch') return {...file.statement, bankPatch:true};
    if (file?.format === 'd4-statement-correction-review') return readReview(file.statement);
    if (file?.format !== 'd4-statement-correction') throw Error('Choose a D4 statement correction file.');
    doc = file.statement;
@@ -148,7 +149,69 @@
   return {next, updated, added, skipped, statementClosing:doc.closing[kotak] / 100};
  }
 
+ function reconcileBankPatch(original, doc) {
+  if (doc.version !== 1 || !validDate(doc.from) || !validDate(doc.to) || doc.from > doc.to ||
+      !Array.isArray(doc.changes) || !doc.changes.length || doc.changes.length > 2000 ||
+      !banks.every(bank => validCents(doc.closing?.[bank]))) throw Error('Invalid bank correction data.');
+  const next = JSON.parse(original);
+  const accounts = new Map(banks.map(bank => {
+   const matches = next.banks.filter(account => new RegExp('^' + bank + '(?: Bank)?$', 'i').test(String(account.name).trim()));
+   if (matches.length !== 1) throw Error('This correction needs one ' + bank + ' account in DIG UP.');
+   return [String(matches[0].id), {bank, account:matches[0]}];
+  }));
+  const scoped = entry => entry && accounts.has(String(entry.bankId)) && isMovement(entry) &&
+   validDate(dateOf(entry)) && dateOf(entry) >= doc.from && dateOf(entry) <= doc.to &&
+   validCents(cents(entry.amount)) && cents(entry.amount) > 0 &&
+   (entry.type !== 'Transfer' || accounts.has(String(entry.toBankId)));
+  const fields = entry => JSON.stringify([dateOf(entry), entry.type, String(entry.bankId), String(entry.toBankId || ''),
+   cents(entry.amount), entry.category, entry.note, entry.balanceBefore, entry.balanceAfter,
+   entry.toBalanceBefore, entry.toBalanceAfter]);
+  const ids = new Set();
+  let updated = 0, added = 0;
+  for (const change of doc.changes) {
+   const {before, after} = change || {};
+   if (!scoped(after) || typeof after.id !== 'string' || !after.id || ids.has(after.id) ||
+       (before !== null && (!scoped(before) || before.id !== after.id))) throw Error('Invalid correction entry.');
+   ids.add(after.id);
+   const matches = next.entries.filter(entry => entry.id === after.id);
+   if (matches.length > 1) throw Error('More than one matching entry. No correction was applied.');
+   const current = matches[0];
+   if (current && fields(current) === fields(after)) continue;
+   if (before === null && !current) {
+    if (next.entries.some(entry => scoped(entry) && matchKey({...entry, date:dateOf(entry), cents:cents(entry.amount),
+      bank:String(entry.bankId), to:String(entry.toBankId || '')}) ===
+      matchKey({...after, date:dateOf(after), cents:cents(after.amount), bank:String(after.bankId), to:String(after.toBankId || '')}))) {
+     throw Error('A similar entry was added after the backup. No correction was applied.');
+    }
+    next.entries.push(after);
+    added++;
+   } else if (current && before && fields(current) === fields(before)) {
+    Object.assign(current, after);
+    updated++;
+   } else throw Error('An entry changed after the backup. No correction was applied.');
+  }
+  const balances = {...doc.closing};
+  for (const entry of next.entries) {
+   if (dateOf(entry) <= doc.to || !isMovement(entry)) continue;
+   const from = accounts.get(String(entry.bankId));
+   const to = entry.type === 'Transfer' ? accounts.get(String(entry.toBankId)) : undefined;
+   if (!from && !to) continue;
+   const amount = cents(entry.amount);
+   if (!validCents(amount) || amount < 0) throw Error('A later entry has an invalid amount.');
+   if (from) balances[from.bank] += entry.type === 'Income' ? amount : -amount;
+   if (to) balances[to.bank] += amount;
+  }
+  next.entries.sort((a,b) => dateOf(a).localeCompare(dateOf(b)));
+  const totals = {};
+  for (const {bank,account} of accounts.values()) {
+   if (!validCents(balances[bank])) throw Error('Reconciled balance exceeds supported limits.');
+   totals[bank] = account.balance = balances[bank] / 100;
+  }
+  return {next, totals, updated, added};
+ }
+
  function reconcile(original, doc) {
+  if (doc.bankPatch) return reconcileBankPatch(original, doc);
   if (doc.reviewImport) return reconcileReview(original, doc);
   const next = JSON.parse(original);
   const accounts = new Map();
@@ -290,6 +353,11 @@
     render();
     backup.hidden = false;
     status.textContent = 'Statement correction applied.';
+    if (doc.bankPatch) {
+     output.textContent = updated + ' updated, ' + added + ' added. HDFC ' + fmt(totals.HDFC) +
+      ' · Axis ' + fmt(totals.Axis);
+     return;
+    }
     if (doc.reviewImport) {
      output.textContent = updated + ' matched, ' + added + ' added, ' + skipped +
       ' held for review. Kotak statement closing on ' + tidy(doc.to) + ': ' + fmt(statementClosing) +
